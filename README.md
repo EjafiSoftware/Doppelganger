@@ -90,4 +90,6 @@ E-mail addresses use `example.com`, `example.net`, and `example.org`, which RFC 
 
 `dotnet test` runs the suite. Each test writes its seed to the output as `DOPPELGANGER_SEED=<n>`, and setting that environment variable replays the run.
 
-`dotnet run -c Release --project benchmarks/Doppelganger.Benchmarks -- --filter "*"` measures time and allocations. Run it before and after a change to the fill or generator code.
+`dotnet run -c Release --project benchmarks/Doppelganger.Benchmarks -- --filter "*"` measures time and allocations. It exits with an error when a benchmark fails or allocates more than its `AllocationLimit`.
+
+CI runs the tests and benchmarks on every pull request, and both must pass before a merge to `main`. Timing doesn't fail the build, because shared runners are too noisy to compare.

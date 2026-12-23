@@ -15,21 +15,27 @@ public class MakeBenchmarks
     private readonly Doppel _doppel = new(Reference.CreateClock(), Seed);
 
     [Benchmark]
+    [AllocationLimit(120)]
     public Doppel CreateDoppel() => new(TimeProvider.System, Seed);
 
     [Benchmark]
+    [AllocationLimit(3000)]
     public Customer MakeCustomer() => _doppel.Make<Customer>();
 
     [Benchmark]
+    [AllocationLimit(3000)]
     public Customer MakeCustomerFromRecipe() => _recipe.Make(_doppel);
 
     [Benchmark]
+    [AllocationLimit(7700)]
     public Customer MakeCustomerFromExtendedRecipe() =>
         _recipe.With(customer => customer.Status, Status.Closed).Make(_doppel);
 
     [Benchmark]
+    [AllocationLimit(700)]
     public Product MakePositionalRecord() => _doppel.Make<Product>();
 
     [Benchmark]
+    [AllocationLimit(34_000)]
     public List<int> MakeIntegers() => _doppel.Make<int>(BatchSize);
 }
