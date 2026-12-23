@@ -1,0 +1,81 @@
+using System.Reflection;
+
+namespace Doppelganger.AutoFill;
+
+internal abstract class CollectionFiller
+{
+    private static readonly Type[] _listInterfaces =
+        [typeof(IEnumerable<>), typeof(ICollection<>), typeof(IList<>), typeof(IReadOnlyCollection<>), typeof(IReadOnlyList<>)];
+
+    private static readonly Type[] _setInterfaces = [typeof(ISet<>), typeof(IReadOnlySet<>)];
+
+    private static readonly Type[] _dictionaryInterfaces = [typeof(IDictionary<,>), typeof(IReadOnlyDictionary<,>)];
+
+    protected CollectionFiller(Type collectionType)
+    {
+        CollectionType = collectionType;
+    }
+
+    public Type CollectionType { get; }
+
+    public static CollectionFiller? FindFor(Type type, string name)
+    {
+        if (type.IsArray)
+        {
+            return type.GetElementType() is { } elementType
+                ? Create(typeof(ArrayFiller<>).MakeGenericType(elementType), type, name)
+                : null;
+        }
+
+        var concreteType = FindConcreteType(type);
+        return concreteType.IsAbstract || concreteType.GetConstructor(Type.EmptyTypes) is null
+            ? null
+            : FindForExisting(concreteType, name);
+    }
+
+    public static CollectionFiller? FindForExisting(Type collectionType, string name)
+    {
+        if (FindGenericInterface(collectionType, typeof(IDictionary<,>)) is { } dictionary)
+        {
+            return Create(typeof(DictionaryFiller<,>).MakeGenericType(dictionary.GetGenericArguments()), collectionType, name);
+        }
+
+        return FindGenericInterface(collectionType, typeof(ICollection<>)) is { } collection
+            ? Create(typeof(ItemFiller<>).MakeGenericType(collection.GetGenericArguments()), collectionType, name)
+            : null;
+    }
+
+    public virtual object Make(Doppel doppel, FillSite site)
+    {
+        var collection = Activator.CreateInstance(CollectionType) ?? throw new NoUsableConstructorException(CollectionType);
+        FillExisting(collection, doppel, site);
+        return collection;
+    }
+
+    public abstract void FillExisting(object collection, Doppel doppel, FillSite site);
+
+    protected static string FindSingular(string name) => name.Length > 1 && name.EndsWith('s') ? name[..^1] : name;
+
+    private static CollectionFiller Create(Type fillerType, Type collectionType, string name) =>
+        Activator.CreateInstance(fillerType, collectionType, name) as CollectionFiller
+            ?? throw new NoUsableConstructorException(fillerType);
+
+    private static Type FindConcreteType(Type type)
+    {
+        if (!type.IsGenericType || !type.IsInterface)
+        {
+            return type;
+        }
+
+        var definition = type.GetGenericTypeDefinition();
+        var concreteDefinition =
+            _listInterfaces.Contains(definition) ? typeof(List<>)
+            : _setInterfaces.Contains(definition) ? typeof(HashSet<>)
+            : _dictionaryInterfaces.Contains(definition) ? typeof(Dictionary<,>)
+            : null;
+        return concreteDefinition?.MakeGenericType(type.GetGenericArguments()) ?? type;
+    }
+
+    private static Type? FindGenericInterface(Type type, Type definition) =>
+        Array.Find(type.GetInterfaces(), candidate => candidate.IsGenericType && candidate.GetGenericTypeDefinition() == definition);
+}
