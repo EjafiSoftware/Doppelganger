@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="BenchmarkDotNet" />
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Doppelganger/Doppelganger.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../../tests/Doppelganger.Tests/Address.cs" Link="SharedWithTests/Address.cs" />
+    <Compile Include="../../tests/Doppelganger.Tests/Customer.cs" Link="SharedWithTests/Customer.cs" />
+    <Compile Include="../../tests/Doppelganger.Tests/Order.cs" Link="SharedWithTests/Order.cs" />
+    <Compile Include="../../tests/Doppelganger.Tests/Product.cs" Link="SharedWithTests/Product.cs" />
+    <Compile Include="../../tests/Doppelganger.Tests/Reference.cs" Link="SharedWithTests/Reference.cs" />
+    <Compile Include="../../tests/Doppelganger.Tests/Status.cs" Link="SharedWithTests/Status.cs" />
+    <Using Include="Doppelganger.Tests" />
+  </ItemGroup>
+</Project>

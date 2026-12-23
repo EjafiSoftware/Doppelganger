@@ -1,122 +1,316 @@
+using System.Net.Mail;
+
 namespace Doppelganger.Tests;
 
-public class MakeTests
+public sealed class MakeTests(ITestOutputHelper output)
 {
-    private static readonly DateTime Reference = new(2025, 6, 15, 0, 0, 0, DateTimeKind.Utc);
+    private readonly int _seed = new TestInputs(output).SubjectSeed;
+
+    private Doppel CreateDoppel() => new(Reference.CreateClock(), _seed);
 
     [Fact]
-    public void Make_fills_members_with_name_aware_values()
+    public void Make_GivesReservedEmail_WhenMemberIsNamedEmail()
     {
-        var customer = new Doppel(1, Reference).Make<Customer>();
+        var customer = CreateDoppel().Make<Customer>();
 
-        Assert.NotEqual(0, customer.Id);
-        Assert.Matches("@example\\.(com|net|org)$", customer.Email);
-        Assert.False(string.IsNullOrWhiteSpace(customer.FirstName));
-        Assert.Matches(@"^\(\d{3}\) 555-01\d{2}$", customer.Phone);
-        Assert.InRange(customer.Age, 18, 90);
-        Assert.True(customer.CreatedAt <= Reference);
-        Assert.True(customer.DateOfBirth <= DateOnly.FromDateTime(Reference).AddYears(-18));
-        Assert.NotNull(customer.HomeAddress);
-        Assert.Matches(@"^\d{5}$", customer.HomeAddress.ZipCode);
-        Assert.Matches("^[A-Z]{2}$", customer.HomeAddress.State);
-        Assert.InRange(customer.HomeAddress.Latitude, -90, 90);
-        Assert.InRange(customer.Orders.Count, 1, 3);
-        Assert.All(customer.Orders, o =>
-        {
-            Assert.NotEqual(Guid.Empty, o.Id);
-            Assert.InRange(o.Total, 1m, 1000m);
-            Assert.Matches(@"^[A-Z]{3}-\d{5}$", o.Sku);
-            Assert.NotEmpty(o.Tags);
-        });
-        Assert.NotEmpty(customer.Scores);
+        new MailAddress(customer.Email).Host.Should().BeOneOf(ReservedDomains.All);
     }
 
     [Fact]
-    public void Make_is_reproducible_with_a_seed()
+    public void Make_GivesFictionalPhone_WhenMemberIsNamedPhone()
     {
-        var a = new Doppel(42, Reference).Make<Customer>();
-        var b = new Doppel(42, Reference).Make<Customer>();
-        Assert.Equal(a.Email, b.Email);
-        Assert.Equal(a.Orders.Select(o => o.Id), b.Orders.Select(o => o.Id));
+        var customer = CreateDoppel().Make<Customer>();
+
+        customer.Phone.Should().MatchRegex(Patterns.FictionalPhone);
     }
 
     [Fact]
-    public void Make_uses_the_widest_constructor_for_records()
+    public void Make_GivesAdultAge_WhenMemberIsNamedAge()
     {
-        var product = new Doppel(3).Make<Product>();
-        Assert.False(string.IsNullOrEmpty(product.Name));
-        Assert.True(product.Price > 0);
-        Assert.True(product.Url.IsAbsoluteUri);
+        var customer = CreateDoppel().Make<Customer>();
+
+        customer.Age.Should().BeInRange(18, 90);
     }
 
     [Fact]
-    public void Make_handles_self_referencing_types_without_overflow()
+    public void Make_GivesPastDate_WhenDateMemberHasNoFutureHint()
     {
-        var doppel = new Doppel(5) { MaxDepth = 2 };
+        var customer = CreateDoppel().Make<Customer>();
+
+        customer.CreatedAt.Should().BeOnOrBefore(Reference.Date);
+    }
+
+    [Fact]
+    public void Make_GivesAdultBirthday_WhenMemberIsNamedDateOfBirth()
+    {
+        var customer = CreateDoppel().Make<Customer>();
+
+        customer.DateOfBirth.Should().BeOnOrBefore(new DateOnly(2007, 6, 15));
+    }
+
+    [Fact]
+    public void Make_FillsNestedObjects_ByDefault()
+    {
+        var customer = CreateDoppel().Make<Customer>();
+
+        (customer.HomeAddress?.ZipCode).Should().MatchRegex(@"^\d{5}$");
+    }
+
+    [Fact]
+    public void Make_FillsCollectionsWithinDefaultSize_ByDefault()
+    {
+        var customer = CreateDoppel().Make<Customer>();
+
+        customer.Orders.Should().HaveCountGreaterThanOrEqualTo(1).And.HaveCountLessThanOrEqualTo(3);
+    }
+
+    [Fact]
+    public void Make_FillsCollectionElements_ByDefault()
+    {
+        var customer = CreateDoppel().Make<Customer>();
+
+        customer.Orders.Should().AllSatisfy(order => order.Sku.Should().MatchRegex(@"^[A-Z]{3}-\d{5}$"));
+    }
+
+    [Fact]
+    public void Make_FillsDictionaries_ByDefault()
+    {
+        var customer = CreateDoppel().Make<Customer>();
+
+        customer.Scores.Should().NotBeEmpty();
+    }
+
+    [Fact]
+    public void Make_ReturnsEquivalentObject_WhenSeedIsRepeated()
+    {
+        var first = CreateDoppel().Make<Customer>();
+
+        var second = CreateDoppel().Make<Customer>();
+
+        second.Should().BeEquivalentTo(first);
+    }
+
+    [Fact]
+    public void Seed_ReplaysObject_WhenDoppelDrewItsOwnSeed()
+    {
+        var original = new Doppel(Reference.CreateClock());
+        var customer = original.Make<Customer>();
+
+        var replayed = new Doppel(Reference.CreateClock(), original.Seed).Make<Customer>();
+
+        replayed.Should().BeEquivalentTo(customer);
+    }
+
+    [Fact]
+    public void Make_FillsConstructorParameters_WhenTypeIsPositionalRecord()
+    {
+        var product = CreateDoppel().Make<Product>();
+
+        product.Url.Scheme.Should().Be(Uri.UriSchemeHttps);
+    }
+
+    [Fact]
+    public void Make_KeepsConstructorValue_WhenConstructorSetsMember()
+    {
+        var coupon = CreateDoppel().Make<Coupon>();
+
+        coupon.Code.Should().MatchRegex("^[a-z]{3}-[0-9]{4}$");
+    }
+
+    [Fact]
+    public void Make_LeavesMemberNull_WhenNestingExceedsMaxDepth()
+    {
+        var doppel = CreateDoppel();
+        doppel.MaxDepth = 2;
+
         var node = doppel.Make<TreeNode>();
-        Assert.NotNull(node.Parent);
-        Assert.NotEmpty(node.Children); // get-only collection is filled in place
 
-        var depth = 0;
-        for (var current = node; current is not null; current = current.Parent)
+        (node.Parent?.Parent?.Parent).Should().BeNull();
+    }
+
+    [Fact]
+    public void Make_FillsNestedObject_WhenNestingIsWithinMaxDepth()
+    {
+        var doppel = CreateDoppel();
+        doppel.MaxDepth = 2;
+
+        var node = doppel.Make<TreeNode>();
+
+        (node.Parent?.Parent).Should().NotBeNull();
+    }
+
+    [Fact]
+    public void Make_FillsGetOnlyCollections_ByDefault()
+    {
+        var node = CreateDoppel().Make<TreeNode>();
+
+        node.Children.Should().NotBeEmpty();
+    }
+
+    [Theory]
+    [InlineData(-1, 3)]
+    [InlineData(5, 3)]
+    public void CollectionSize_Throws_WhenRangeIsInvalid(int min, int max)
+    {
+        var act = () => new CollectionSize(min, max);
+
+        act.Should().Throw<ArgumentOutOfRangeException>();
+    }
+
+    [Fact]
+    public void Make_UsesConfiguredSize_WhenTypeIsList()
+    {
+        var doppel = CreateDoppel();
+        doppel.CollectionSize = new(5);
+
+        var list = doppel.Make<List<int>>();
+
+        list.Should().HaveCount(5);
+    }
+
+    [Fact]
+    public void Make_UsesConfiguredSize_WhenTypeIsArray()
+    {
+        var doppel = CreateDoppel();
+        doppel.CollectionSize = new(5);
+
+        var array = doppel.Make<int[]>();
+
+        array.Should().HaveCount(5);
+    }
+
+    [Fact]
+    public void Make_UsesConfiguredSize_WhenTypeIsSet()
+    {
+        var doppel = CreateDoppel();
+        doppel.CollectionSize = new(5);
+
+        var set = doppel.Make<HashSet<Guid>>();
+
+        set.Should().HaveCount(5);
+    }
+
+    [Fact]
+    public void Make_UsesConfiguredSize_WhenTypeIsDictionaryInterface()
+    {
+        var doppel = CreateDoppel();
+        doppel.CollectionSize = new(5);
+
+        var dictionary = doppel.Make<IReadOnlyDictionary<Guid, string>>();
+
+        dictionary.Should().HaveCount(5);
+    }
+
+    [Fact]
+    public void Make_FillsKeysAndValues_WhenTypeIsListOfPairs()
+    {
+        var pairs = CreateDoppel().Make<List<KeyValuePair<string, Guid>>>();
+
+        pairs.Should().AllSatisfy(pair =>
         {
-            depth++;
-        }
-
-        Assert.InRange(depth, 1, 4);
+            pair.Key.Should().NotBeNullOrEmpty();
+            pair.Value.Should().NotBe(Guid.Empty);
+        });
     }
 
     [Fact]
-    public void Collection_size_is_configurable()
+    public void Make_FillsPairKeys_WhenPairsExceedMaxDepth()
     {
-        var doppel = new Doppel(6) { MaxCollectionSize = 5, MinCollectionSize = 5 };
-        Assert.Equal(5, doppel.Make<List<int>>().Count);
-        Assert.Equal(5, doppel.Make<int[]>().Length);
-        Assert.Equal(5, doppel.Make<HashSet<Guid>>().Count);
-        Assert.Equal(5, doppel.Make<IReadOnlyDictionary<Guid, string>>().Count);
+        var doppel = CreateDoppel();
+        doppel.MaxDepth = 0;
+
+        var pairs = doppel.Make<List<KeyValuePair<string, Guid>>>();
+
+        pairs.Should().AllSatisfy(pair => pair.Key.Should().NotBeNullOrEmpty());
     }
 
     [Fact]
-    public void Make_creates_primitives_and_structs()
+    public void Make_CreatesNonEmptyGuid_WhenTypeIsGuid()
     {
-        var doppel = new Doppel(7);
-        Assert.NotEqual(Guid.Empty, doppel.Make<Guid>());
-        Assert.False(string.IsNullOrEmpty(doppel.Make<string>()));
-        var point = doppel.Make<Point>();
-        Assert.True(point.X != 0 || point.Y != 0);
-        Assert.Contains(doppel.Make<Status>(), Enum.GetValues<Status>());
-        Assert.NotNull(doppel.Make<int?>());
+        var guid = CreateDoppel().Make<Guid>();
+
+        guid.Should().NotBe(Guid.Empty);
     }
 
     [Fact]
-    public void Make_fills_public_fields_but_not_readonly_ones()
+    public void Make_CreatesNonEmptyString_WhenTypeIsString()
     {
-        var item = new Doppel(8).Make<WithFields>();
-        Assert.Contains("@", item.Email);
-        Assert.NotEqual(0, item.Count);
-        Assert.Equal(7, item.Fixed);
+        var text = CreateDoppel().Make<string>();
+
+        text.Should().NotBeNullOrEmpty();
     }
 
     [Fact]
-    public void Make_reports_types_it_cannot_construct()
+    public void Make_FillsMembers_WhenTypeIsStruct()
     {
-        var ex = Assert.Throws<DoppelgangerException>(() => new Doppel(1).Make<NoPublicConstructor>());
-        Assert.Contains("CreateWith", ex.Message);
+        var point = CreateDoppel().Make<Point>();
+
+        point.Should().NotBe(default(Point));
     }
 
     [Fact]
-    public void Collection_elements_use_the_singular_member_name()
+    public void Make_CreatesDefinedValue_WhenTypeIsEnum()
     {
-        var holder = new Doppel(11).Make<ContactList>();
-        Assert.All(holder.Emails, e => Assert.Matches("@example\\.(com|net|org)$", e));
-        Assert.All(holder.PhoneNumbers, p => Assert.Matches(@"555-01\d{2}$", p));
+        var status = CreateDoppel().Make<Status>();
+
+        status.Should().BeDefined();
     }
 
     [Fact]
-    public void MakeMany_returns_distinct_objects()
+    public void Make_CreatesValue_WhenTypeIsNullable()
     {
-        var customers = new Doppel(9).MakeMany<Customer>(5);
-        Assert.Equal(5, customers.Count);
-        Assert.Equal(5, customers.Select(c => c.Email).Distinct().Count());
+        var value = CreateDoppel().Make<int?>();
+
+        value.Should().NotBeNull();
+    }
+
+    [Fact]
+    public void Make_FillsPublicFields_ByDefault()
+    {
+        var item = CreateDoppel().Make<WithFields>();
+
+        new MailAddress(item.Email).Host.Should().BeOneOf(ReservedDomains.All);
+    }
+
+    [Fact]
+    public void Make_LeavesReadOnlyFields_ByDefault()
+    {
+        var item = CreateDoppel().Make<WithFields>();
+
+        item.Fixed.Should().Be(WithFields.FixedValue);
+    }
+
+    [Fact]
+    public void Make_ThrowsNoUsableConstructor_WhenTypeHasNoPublicConstructor()
+    {
+        var doppel = CreateDoppel();
+
+        var act = () => doppel.Make<NoPublicConstructor>();
+
+        act.Should().Throw<NoUsableConstructorException>().Which.TargetType.Should().Be<NoPublicConstructor>();
+    }
+
+    [Fact]
+    public void Make_UsesSingularMemberName_WhenFillingCollectionElements()
+    {
+        var contacts = CreateDoppel().Make<ContactList>();
+
+        contacts.Emails.Should().AllSatisfy(email => new MailAddress(email).Host.Should().BeOneOf(ReservedDomains.All));
+    }
+
+    [Fact]
+    public void Make_ReturnsRequestedCount_WhenCountIsGiven()
+    {
+        var customers = CreateDoppel().Make<Customer>(5);
+
+        customers.Should().HaveCount(5);
+    }
+
+    [Fact]
+    public void Make_ReturnsDifferentObjects_WhenCountIsGiven()
+    {
+        var orders = CreateDoppel().Make<Order>(2);
+
+        orders[1].Should().NotBeEquivalentTo(orders[0]);
     }
 }

@@ -3,12 +3,11 @@
     <RootNamespace>Doppelganger</RootNamespace>
     <PackageId>Doppelganger</PackageId>
     <Version>0.1.0</Version>
-    <Description>Generate realistic, reproducible fake data for unit tests.</Description>
-    <PackageTags>testing;fake;faker;test-data;mock;unit-testing</PackageTags>
+    <Description>Builds fake objects for .NET tests, with values that suit each member's name and repeat for the same seed.</Description>
+    <PackageTags>testing;fake-data;test-data;unit-testing;seeded</PackageTags>
     <PackageReadmeFile>README.md</PackageReadmeFile>
     <PackageLicenseExpression>MIT</PackageLicenseExpression>
     <GenerateDocumentationFile>true</GenerateDocumentationFile>
-    <IsTrimmable>false</IsTrimmable>
   </PropertyGroup>
   <ItemGroup>
     <None Include="../../README.md" Pack="true" PackagePath="/" />
