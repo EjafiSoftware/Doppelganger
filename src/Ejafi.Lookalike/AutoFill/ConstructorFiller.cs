@@ -38,12 +38,12 @@ internal sealed class ConstructorFiller
 
     public bool HasParameterFor(PublicMember member) => Array.Exists(_constructor.GetParameters(), member.IsSetBy);
 
-    public object Invoke(Generator generator, FillSite site)
+    public object Invoke(Fake fake, FillSite site)
     {
         var arguments = new object?[_fillArguments.Length];
         for (var i = 0; i < arguments.Length; i++)
         {
-            arguments[i] = _fillArguments[i](generator, site.Descend(_nameHashes[i]));
+            arguments[i] = _fillArguments[i](fake, site.Descend(_nameHashes[i]));
         }
 
         return _constructor.Invoke(arguments);

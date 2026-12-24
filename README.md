@@ -8,37 +8,37 @@ dotnet add package Ejafi.Lookalike
 
 ```csharp
 var clock = new FakeTimeProvider(new DateTimeOffset(2025, 6, 15, 0, 0, 0, TimeSpan.Zero));
-var generator = new Generator(clock, seed: 42);
-var customer = generator.Make<Customer>();
-var orders = generator.Make<Order>(10);
+var fake = new Fake(clock, seed: 42);
+var customer = fake.Make<Customer>();
+var orders = fake.Make<Order>(10);
 ```
 
 `Make<T>()` handles classes, records, and structs, including positional records, `init` properties, nested objects, and collections. It throws `NoUsableConstructorException` for an interface, an abstract class, or a type without a public constructor.
 
-Each test creates its own `Generator`. `FakeTimeProvider` comes from the `Microsoft.Extensions.TimeProvider.Testing` package, and passing the clock your code under test reads keeps generated dates and the code's idea of now in step, including after `clock.Advance`.
+Each test creates its own `Fake`. `FakeTimeProvider` comes from the `Microsoft.Extensions.TimeProvider.Testing` package, and passing the clock your code under test reads keeps generated dates and the code's idea of now in step, including after `clock.Advance`.
 
 ## Setting the values a test checks
 
 ```csharp
-static readonly Recipe<Customer> Customers = new Recipe<Customer>()
-    .With(c => c.Id, g => g.Index + 1)
-    .With(c => c.Email, (g, c) => g.Internet.Email(c.FirstName, c.LastName))
+static readonly Fake<Customer> Customers = new Fake<Customer>()
+    .With(c => c.Id, f => f.Index + 1)
+    .With(c => c.Email, (f, c) => f.Internet.Email(c.FirstName, c.LastName))
     .Without(c => c.Phone);
 
-var customers = Customers.Make(generator, 25);
-var closed = Customers.With(c => c.Status, Status.Closed).Make(generator);
+var customers = Customers.Make(fake, 25);
+var closed = Customers.With(c => c.Status, Status.Closed).Make(fake);
 ```
 
-A recipe still fills every member that doesn't have a rule, so you only write rules for the members your assertions read. The exception is a recipe with a `CreateWith` factory, which keeps the factory's values for those members. Every `With`, `WithType`, `Without`, `CreateWith`, `Strict`, and `Then` returns a new recipe, so a recipe can live in a static field and one test's extra rule doesn't reach another test. The seed, clock, and settings such as `CollectionSize` and `MaxDepth` come from the `Generator` you pass to `Make`. `g.Index` is the object's zero-based position among the objects of its type that this `Generator` has made, which works for sequential IDs.
+A recipe still fills every member that doesn't have a rule, so you only write rules for the members your assertions read. The exception is a recipe with a `CreateWith` factory, which keeps the factory's values for those members. Every `With`, `WithType`, `Without`, `CreateWith`, `Strict`, and `Then` returns a new recipe, so a recipe can live in a static field and one test's extra rule doesn't reach another test. The seed, clock, and settings such as `CollectionSize` and `MaxDepth` come from the `Fake` you pass to `Make`. `f.Index` is the object's zero-based position among the objects of its type that this `Fake` has made, which works for sequential IDs.
 
 Pass another recipe's `Make` to build a nested object, and call it with a count to build a collection.
 
 ```csharp
-var generator = new Generator(clock) { CollectionSize = new(5) };
+var fake = new Fake(clock) { CollectionSize = new(5) };
 var customer = Customers
     .With(c => c.HomeAddress, Addresses.Make)
-    .With(c => c.Orders, g => Orders.Make(g, 4))
-    .Make(generator);
+    .With(c => c.Orders, f => Orders.Make(f, 4))
+    .Make(fake);
 ```
 
 `CollectionSize` applies to the collections that don't have a rule. `new(5)` puts exactly five items in each one, and `new(1, 10)` draws a size from that range.
@@ -49,19 +49,19 @@ Call `Strict()` when a property added later should fail the test instead of gett
 
 | Bogus | Lookalike |
 | --- | --- |
-| `new Faker<T>()` | `new Recipe<T>()` |
+| `new Faker<T>()` | `new Fake<T>()` |
 | `RuleFor` | `With` |
 | `RuleForType` | `WithType` |
 | `Ignore` | `Without` |
 | `CustomInstantiator` | `CreateWith` |
 | `FinishWith` | `Then` |
 | `StrictMode(true)` | `Strict()` |
-| `Generate()`, `Generate(n)`, `GenerateLazy` | `Make(generator)`, `Make(generator, n)`, `Stream(generator)` |
-| `UseSeed(n)` | `new Generator(clock, n)` |
-| `f.Lorem` | `g.Text` |
-| `f.Random.Replace` | `g.Random.Pattern` |
+| `Generate()`, `Generate(n)`, `GenerateLazy` | `Make(fake)`, `Make(fake, n)`, `Stream(fake)` |
+| `UseSeed(n)` | `new Fake(clock, n)` |
+| `f.Lorem` | `f.Text` |
+| `f.Random.Replace` | `f.Random.Pattern` |
 
-A recipe without a `CreateWith` factory fills members that don't have a rule, where Bogus leaves them at their defaults. A recipe also doesn't change after it's built and doesn't hold a seed, so the `Generator` you pass to `Make` decides the values.
+A recipe without a `CreateWith` factory fills members that don't have a rule, where Bogus leaves them at their defaults. A recipe also doesn't change after it's built and doesn't hold a seed, so the `Fake` you pass to `Make` decides the values.
 
 ## Snapshot tests
 
@@ -71,11 +71,11 @@ Relative dates such as `Past()` and `Birthday()` count from the clock's current 
 
 ## Replaying a failed run
 
-A `Generator` created without a seed draws a new one, so the test covers more data over time. Write `Seed` to the test output, and when the test fails, pass that seed to the constructor to get the same data back.
+A `Fake` created without a seed draws a new one, so the test covers more data over time. Write `Seed` to the test output, and when the test fails, pass that seed to the constructor to get the same data back.
 
 ```csharp
-var generator = new Generator(clock);
-output.WriteLine($"seed: {generator.Seed}");
+var fake = new Fake(clock);
+output.WriteLine($"seed: {fake.Seed}");
 ```
 
 ## Dates and databases

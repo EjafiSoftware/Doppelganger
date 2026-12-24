@@ -14,18 +14,18 @@ public sealed class GeneratorTests
     private const int TextLength = 12;
 
     private readonly TestInputs _inputs;
-    private readonly Generator _generator;
+    private readonly Fake _fake;
 
     public GeneratorTests(ITestOutputHelper output)
     {
         _inputs = new TestInputs(output);
-        _generator = new Generator(Reference.CreateClock(), _inputs.SubjectSeed);
+        _fake = new Fake(Reference.CreateClock(), _inputs.SubjectSeed);
     }
 
     [Fact]
     public void Email_UsesReservedDomain_ByDefault()
     {
-        var emails = Samples.Draw(SampleSize, () => _generator.Internet.Email());
+        var emails = Samples.Draw(SampleSize, () => _fake.Internet.Email());
 
         emails.Should().AllSatisfy(email => new MailAddress(email).Host.Should().BeOneOf(ReservedDomains.All));
     }
@@ -33,7 +33,7 @@ public sealed class GeneratorTests
     [Fact]
     public void Email_StripsAccentsAndPunctuation_WhenNamesAreGiven()
     {
-        var email = _generator.Internet.Email("José", "O'Brien");
+        var email = _fake.Internet.Email("José", "O'Brien");
 
         email.Should().MatchRegex(@"^(jose[._]obrien|jobrien\d+|jose\d+)@example\.(com|net|org)$");
     }
@@ -41,7 +41,7 @@ public sealed class GeneratorTests
     [Fact]
     public void Ipv4_ReturnsParsableAddress_ByDefault()
     {
-        var address = IPAddress.Parse(_generator.Internet.Ipv4());
+        var address = IPAddress.Parse(_fake.Internet.Ipv4());
 
         address.AddressFamily.Should().Be(AddressFamily.InterNetwork);
     }
@@ -49,7 +49,7 @@ public sealed class GeneratorTests
     [Fact]
     public void Ipv6_ReturnsParsableAddress_ByDefault()
     {
-        var address = IPAddress.Parse(_generator.Internet.Ipv6());
+        var address = IPAddress.Parse(_fake.Internet.Ipv6());
 
         address.AddressFamily.Should().Be(AddressFamily.InterNetworkV6);
     }
@@ -57,7 +57,7 @@ public sealed class GeneratorTests
     [Fact]
     public void MacAddress_ReturnsSixHexPairs_ByDefault()
     {
-        var address = _generator.Internet.MacAddress();
+        var address = _fake.Internet.MacAddress();
 
         address.Should().MatchRegex("^([0-9a-f]{2}:){5}[0-9a-f]{2}$");
     }
@@ -65,7 +65,7 @@ public sealed class GeneratorTests
     [Fact]
     public void UrlWithPath_ReturnsHttpsUrl_ByDefault()
     {
-        var url = new Uri(_generator.Internet.UrlWithPath(), UriKind.Absolute);
+        var url = new Uri(_fake.Internet.UrlWithPath(), UriKind.Absolute);
 
         url.Scheme.Should().Be(Uri.UriSchemeHttps);
     }
@@ -73,7 +73,7 @@ public sealed class GeneratorTests
     [Fact]
     public void Password_HasRequestedLength_WhenLengthIsGiven()
     {
-        var password = _generator.Internet.Password(8);
+        var password = _fake.Internet.Password(8);
 
         password.Should().HaveLength(8);
     }
@@ -81,7 +81,7 @@ public sealed class GeneratorTests
     [Fact]
     public void Password_ContainsEveryCharacterClass_ByDefault()
     {
-        var passwords = Samples.Draw(SampleSize, () => _generator.Internet.Password(MinimumPasswordLength));
+        var passwords = Samples.Draw(SampleSize, () => _fake.Internet.Password(MinimumPasswordLength));
 
         passwords.Should().AllSatisfy(password => password.Should().MatchRegex("^(?=.*[a-z])(?=.*[A-Z])(?=.*[0-9])(?=.*[^a-zA-Z0-9]).+$"));
     }
@@ -89,7 +89,7 @@ public sealed class GeneratorTests
     [Fact]
     public void Number_UsesFictional555Range_ByDefault()
     {
-        var numbers = Samples.Draw(SampleSize, () => _generator.Phone.Number());
+        var numbers = Samples.Draw(SampleSize, () => _fake.Phone.Number());
 
         numbers.Should().AllSatisfy(number => number.Should().MatchRegex(Patterns.FictionalPhone));
     }
@@ -97,7 +97,7 @@ public sealed class GeneratorTests
     [Fact]
     public void E164_UsesFictional555Range_ByDefault()
     {
-        var numbers = Samples.Draw(SampleSize, () => _generator.Phone.E164());
+        var numbers = Samples.Draw(SampleSize, () => _fake.Phone.E164());
 
         numbers.Should().AllSatisfy(number => number.Should().MatchRegex(@"^\+1[2-9]\d{2}55501\d{2}$"));
     }
@@ -105,8 +105,8 @@ public sealed class GeneratorTests
     [Fact]
     public void First_DrawsFromSeparateLists_WhenGenderIsGiven()
     {
-        var female = Samples.Draw(SampleSize, () => _generator.Name.First(Gender.Female));
-        var male = Samples.Draw(SampleSize, () => _generator.Name.First(Gender.Male));
+        var female = Samples.Draw(SampleSize, () => _fake.Name.First(Gender.Female));
+        var male = Samples.Draw(SampleSize, () => _fake.Name.First(Gender.Male));
 
         female.Should().NotIntersectWith(male);
     }
@@ -114,7 +114,7 @@ public sealed class GeneratorTests
     [Fact]
     public void Past_StaysWithinYears_WhenYearsAreGiven()
     {
-        var dates = Samples.Draw(SampleSize, () => _generator.Date.Past(2));
+        var dates = Samples.Draw(SampleSize, () => _fake.Date.Past(2));
 
         dates.Should().AllSatisfy(date => date.Should().BeOnOrAfter(new DateTime(2023, 6, 14, 12, 0, 0, DateTimeKind.Utc)).And.BeOnOrBefore(Reference.Date));
     }
@@ -122,7 +122,7 @@ public sealed class GeneratorTests
     [Fact]
     public void Future_StaysWithinOneYear_ByDefault()
     {
-        var dates = Samples.Draw(SampleSize, () => _generator.Date.Future());
+        var dates = Samples.Draw(SampleSize, () => _fake.Date.Future());
 
         dates.Should().AllSatisfy(date => date.Should().BeOnOrAfter(Reference.Date).And.BeOnOrBefore(new DateTime(2026, 6, 15, 6, 0, 0, DateTimeKind.Utc)));
     }
@@ -130,7 +130,7 @@ public sealed class GeneratorTests
     [Fact]
     public void Recent_StaysWithinDays_WhenDaysAreGiven()
     {
-        var dates = Samples.Draw(SampleSize, () => _generator.Date.Recent(3));
+        var dates = Samples.Draw(SampleSize, () => _fake.Date.Recent(3));
 
         dates.Should().AllSatisfy(date => date.Should().BeOnOrAfter(new DateTime(2025, 6, 12, 0, 0, 0, DateTimeKind.Utc)).And.BeOnOrBefore(Reference.Date));
     }
@@ -138,7 +138,7 @@ public sealed class GeneratorTests
     [Fact]
     public void Soon_StaysWithinDays_WhenDaysAreGiven()
     {
-        var dates = Samples.Draw(SampleSize, () => _generator.Date.Soon(3));
+        var dates = Samples.Draw(SampleSize, () => _fake.Date.Soon(3));
 
         dates.Should().AllSatisfy(date => date.Should().BeOnOrAfter(Reference.Date).And.BeOnOrBefore(new DateTime(2025, 6, 18, 0, 0, 0, DateTimeKind.Utc)));
     }
@@ -146,7 +146,7 @@ public sealed class GeneratorTests
     [Fact]
     public void Birthday_MatchesAgeRange_WhenAgesAreGiven()
     {
-        var birthdays = Samples.Draw(SampleSize, () => _generator.Date.Birthday(21, 30));
+        var birthdays = Samples.Draw(SampleSize, () => _fake.Date.Birthday(21, 30));
 
         birthdays.Should().AllSatisfy(birthday => birthday.Should().BeOnOrAfter(new DateOnly(1994, 6, 16)).And.BeOnOrBefore(new DateOnly(2004, 6, 15)));
     }
@@ -154,9 +154,9 @@ public sealed class GeneratorTests
     [Fact]
     public void Birthday_ExcludesLeapDayOlderThanMaxAge_WhenReferenceIsFebruary28()
     {
-        var generator = new Generator(new FakeTimeProvider(new DateTimeOffset(2027, 2, 28, 0, 0, 0, TimeSpan.Zero)), _inputs.SubjectSeed);
+        var fake = new Fake(new FakeTimeProvider(new DateTimeOffset(2027, 2, 28, 0, 0, 0, TimeSpan.Zero)), _inputs.SubjectSeed);
 
-        var birthdays = Samples.Draw(LeapDaySampleSize, () => generator.Date.Birthday(18, 18));
+        var birthdays = Samples.Draw(LeapDaySampleSize, () => fake.Date.Birthday(18, 18));
 
         birthdays.Should().AllSatisfy(birthday => birthday.Should().BeOnOrAfter(new DateOnly(2008, 3, 1)).And.BeOnOrBefore(new DateOnly(2009, 2, 28)));
     }
@@ -164,7 +164,7 @@ public sealed class GeneratorTests
     [Fact]
     public void Past_ReturnsUtc_ByDefault()
     {
-        var date = _generator.Date.Past();
+        var date = _fake.Date.Past();
 
         date.Kind.Should().Be(DateTimeKind.Utc);
     }
@@ -172,7 +172,7 @@ public sealed class GeneratorTests
     [Fact]
     public void Past_ReturnsWholeSeconds_ByDefault()
     {
-        var dates = Samples.Draw(SampleSize, () => _generator.Date.Past());
+        var dates = Samples.Draw(SampleSize, () => _fake.Date.Past());
 
         dates.Should().AllSatisfy(date => (date.Ticks % TimeSpan.TicksPerSecond).Should().Be(0));
     }
@@ -182,7 +182,7 @@ public sealed class GeneratorTests
     {
         var from = new DateTime(2025, 6, 15, 8, 30, 0, 250, DateTimeKind.Utc);
 
-        var dates = Samples.Draw(SampleSize, () => _generator.Date.Future(1, from));
+        var dates = Samples.Draw(SampleSize, () => _fake.Date.Future(1, from));
 
         dates.Should().AllSatisfy(date => (date.Ticks % TimeSpan.TicksPerSecond).Should().Be(0));
     }
@@ -192,7 +192,7 @@ public sealed class GeneratorTests
     {
         var from = new DateTime(2025, 6, 15, 0, 0, 0, DateTimeKind.Local);
 
-        var act = () => _generator.Date.Future(1, from);
+        var act = () => _fake.Date.Future(1, from);
 
         act.Should().Throw<ArgumentException>().Which.ParamName.Should().Be("from");
     }
@@ -200,7 +200,7 @@ public sealed class GeneratorTests
     [Fact]
     public void TimeOfDay_ReturnsWholeSeconds_ByDefault()
     {
-        var times = Samples.Draw(SampleSize, () => _generator.Date.TimeOfDay());
+        var times = Samples.Draw(SampleSize, () => _fake.Date.TimeOfDay());
 
         times.Should().AllSatisfy(time => (time.Ticks % TimeSpan.TicksPerSecond).Should().Be(0));
     }
@@ -208,7 +208,7 @@ public sealed class GeneratorTests
     [Fact]
     public void Duration_ReturnsWholeSeconds_ByDefault()
     {
-        var durations = Samples.Draw(SampleSize, () => _generator.Date.Duration());
+        var durations = Samples.Draw(SampleSize, () => _fake.Date.Duration());
 
         durations.Should().AllSatisfy(duration => (duration.Ticks % TimeSpan.TicksPerSecond).Should().Be(0));
     }
@@ -216,7 +216,7 @@ public sealed class GeneratorTests
     [Fact]
     public void Duration_ReturnsFractionsOfSecond_WhenMaxIsUnderOneSecond()
     {
-        var durations = Samples.Draw(SampleSize, () => _generator.Date.Duration(TimeSpan.FromMilliseconds(500)));
+        var durations = Samples.Draw(SampleSize, () => _fake.Date.Duration(TimeSpan.FromMilliseconds(500)));
 
         durations.Max().Should().BePositive();
     }
@@ -224,7 +224,7 @@ public sealed class GeneratorTests
     [Fact]
     public void Duration_StaysWithinMax_WhenMaxIsUnderOneSecond()
     {
-        var durations = Samples.Draw(SampleSize, () => _generator.Date.Duration(TimeSpan.FromMilliseconds(500)));
+        var durations = Samples.Draw(SampleSize, () => _fake.Date.Duration(TimeSpan.FromMilliseconds(500)));
 
         durations.Should().AllSatisfy(duration => duration.Should().BeGreaterThanOrEqualTo(TimeSpan.Zero).And.BeLessThanOrEqualTo(TimeSpan.FromMilliseconds(500)));
     }
@@ -232,7 +232,7 @@ public sealed class GeneratorTests
     [Fact]
     public void Between_ReturnsUtc_WhenBoundsAreUnspecified()
     {
-        var date = _generator.Date.Between(new DateTime(2025, 1, 1), new DateTime(2025, 12, 31));
+        var date = _fake.Date.Between(new DateTime(2025, 1, 1), new DateTime(2025, 12, 31));
 
         date.Kind.Should().Be(DateTimeKind.Utc);
     }
@@ -243,7 +243,7 @@ public sealed class GeneratorTests
         var start = new DateTime(2025, 1, 1, 0, 0, 0, DateTimeKind.Utc);
         var end = new DateTime(2025, 12, 31, 0, 0, 0, DateTimeKind.Local);
 
-        var act = () => _generator.Date.Between(start, end);
+        var act = () => _fake.Date.Between(start, end);
 
         act.Should().Throw<ArgumentException>().Which.ParamName.Should().Be("end");
     }
@@ -254,7 +254,7 @@ public sealed class GeneratorTests
         var start = new DateTime(2025, 1, 1, 0, 0, 0, 250, DateTimeKind.Utc);
         var end = new DateTime(2025, 1, 1, 0, 0, 10, 750, DateTimeKind.Utc);
 
-        var dates = Samples.Draw(SampleSize, () => _generator.Date.Between(start, end));
+        var dates = Samples.Draw(SampleSize, () => _fake.Date.Between(start, end));
 
         dates.Should().AllSatisfy(date => date.Should().BeOnOrAfter(new DateTime(2025, 1, 1, 0, 0, 1, DateTimeKind.Utc)).And.BeOnOrBefore(new DateTime(2025, 1, 1, 0, 0, 10, DateTimeKind.Utc)));
     }
@@ -265,7 +265,7 @@ public sealed class GeneratorTests
         var start = new DateTime(2025, 1, 1, 0, 0, 0, 250, DateTimeKind.Utc);
         var end = new DateTime(2025, 1, 1, 0, 0, 0, 750, DateTimeKind.Utc);
 
-        var dates = Samples.Draw(SampleSize, () => _generator.Date.Between(start, end));
+        var dates = Samples.Draw(SampleSize, () => _fake.Date.Between(start, end));
 
         dates.Should().AllSatisfy(date => date.Should().BeOnOrAfter(start).And.BeOnOrBefore(end));
     }
@@ -275,7 +275,7 @@ public sealed class GeneratorTests
     {
         var day = _inputs.DrawDay(Reference.Day.AddYears(-1), Reference.Day);
 
-        var result = _generator.Date.Between(day, day);
+        var result = _fake.Date.Between(day, day);
 
         result.Should().Be(day);
     }
@@ -285,7 +285,7 @@ public sealed class GeneratorTests
     {
         var day = _inputs.DrawDay(Reference.Day.AddYears(-1), Reference.Day);
 
-        var act = () => _generator.Date.Between(day.AddDays(1), day);
+        var act = () => _fake.Date.Between(day.AddDays(1), day);
 
         act.Should().Throw<ArgumentOutOfRangeException>();
     }
@@ -293,7 +293,7 @@ public sealed class GeneratorTests
     [Fact]
     public void CreditCardNumber_HasSixteenDigits_ByDefault()
     {
-        var number = _generator.Finance.CreditCardNumber();
+        var number = _fake.Finance.CreditCardNumber();
 
         number.Should().MatchRegex(@"^\d{16}$");
     }
@@ -301,7 +301,7 @@ public sealed class GeneratorTests
     [Fact]
     public void CreditCardNumber_PassesLuhnCheck_ByDefault()
     {
-        var numbers = Samples.Draw(SampleSize, () => _generator.Finance.CreditCardNumber());
+        var numbers = Samples.Draw(SampleSize, () => _fake.Finance.CreditCardNumber());
 
         numbers.Should().AllSatisfy(number => FinanceModule.IsLuhnValid(number).Should().BeTrue());
     }
@@ -320,7 +320,7 @@ public sealed class GeneratorTests
     [Fact]
     public void RoutingNumber_PassesAbaChecksum_ByDefault()
     {
-        var numbers = Samples.Draw(SampleSize, () => _generator.Finance.RoutingNumber());
+        var numbers = Samples.Draw(SampleSize, () => _fake.Finance.RoutingNumber());
 
         numbers.Should().AllSatisfy(number => FinanceModule.IsRoutingNumberValid(number).Should().BeTrue());
     }
@@ -339,7 +339,7 @@ public sealed class GeneratorTests
     [Fact]
     public void Ean13_HasValidCheckDigit_ByDefault()
     {
-        var barcodes = Samples.Draw(SampleSize, () => _generator.Commerce.Ean13());
+        var barcodes = Samples.Draw(SampleSize, () => _fake.Commerce.Ean13());
 
         barcodes.Should().AllSatisfy(barcode => CommerceModule.IsEan13Valid(barcode).Should().BeTrue());
     }
@@ -358,7 +358,7 @@ public sealed class GeneratorTests
     [Fact]
     public void Snippet_StaysWithinMaxLength_WhenMaxLengthIsGiven()
     {
-        var snippets = Samples.Draw(SampleSize, () => _generator.Text.Snippet(40));
+        var snippets = Samples.Draw(SampleSize, () => _fake.Text.Snippet(40));
 
         snippets.Should().AllSatisfy(snippet => snippet.Length.Should().BeInRange(1, 40));
     }
@@ -366,7 +366,7 @@ public sealed class GeneratorTests
     [Fact]
     public void Paragraphs_SeparatesWithLineFeeds_ByDefault()
     {
-        var text = _generator.Text.Paragraphs(2);
+        var text = _fake.Text.Paragraphs(2);
 
         text.Split("\n\n").Should().HaveCount(2);
     }
@@ -374,7 +374,7 @@ public sealed class GeneratorTests
     [Fact]
     public void Sentence_IsCapitalizedWithPeriod_ByDefault()
     {
-        var sentence = _generator.Text.Sentence();
+        var sentence = _fake.Text.Sentence();
 
         sentence.Should().MatchRegex(@"^[A-Z][a-z ]*\.$");
     }
@@ -382,7 +382,7 @@ public sealed class GeneratorTests
     [Fact]
     public void Sentence_HasRequestedWordCount_WhenCountIsGiven()
     {
-        var sentence = _generator.Text.Sentence(5);
+        var sentence = _fake.Text.Sentence(5);
 
         sentence.Split(' ').Should().HaveCount(5);
     }
@@ -390,7 +390,7 @@ public sealed class GeneratorTests
     [Fact]
     public void Person_HasAgeMatchingDateOfBirth_ByDefault()
     {
-        var people = Samples.Draw(SampleSize, () => _generator.Person());
+        var people = Samples.Draw(SampleSize, () => _fake.Person());
 
         people.Should().AllSatisfy(person =>
         {
@@ -402,7 +402,7 @@ public sealed class GeneratorTests
     [Fact]
     public void Person_HasReservedEmail_ByDefault()
     {
-        var person = _generator.Person();
+        var person = _fake.Person();
 
         new MailAddress(person.Email).Host.Should().BeOneOf(ReservedDomains.All);
     }
@@ -410,8 +410,8 @@ public sealed class GeneratorTests
     [Fact]
     public void Name_ReturnsSameValues_WhenSeedIsRepeated()
     {
-        var first = new Generator(Reference.CreateClock(), _inputs.SubjectSeed).Name.Full();
-        var second = new Generator(Reference.CreateClock(), _inputs.SubjectSeed).Name.Full();
+        var first = new Fake(Reference.CreateClock(), _inputs.SubjectSeed).Name.Full();
+        var second = new Fake(Reference.CreateClock(), _inputs.SubjectSeed).Name.Full();
 
         second.Should().Be(first);
     }
@@ -419,7 +419,7 @@ public sealed class GeneratorTests
     [Fact]
     public void OrNull_ReturnsNull_WhenProbabilityIsOne()
     {
-        var result = _generator.OrNull(_inputs.DrawText(TextLength), 1);
+        var result = _fake.OrNull(_inputs.DrawText(TextLength), 1);
 
         result.Should().BeNull();
     }
@@ -429,7 +429,7 @@ public sealed class GeneratorTests
     {
         var text = _inputs.DrawText(TextLength);
 
-        var result = _generator.OrNull(text, 0);
+        var result = _fake.OrNull(text, 0);
 
         result.Should().Be(text);
     }
@@ -437,7 +437,7 @@ public sealed class GeneratorTests
     [Fact]
     public void OrNullValue_ReturnsNull_WhenProbabilityIsOne()
     {
-        var result = _generator.OrNullValue(_inputs.DrawInt(int.MinValue, int.MaxValue), 1);
+        var result = _fake.OrNullValue(_inputs.DrawInt(int.MinValue, int.MaxValue), 1);
 
         result.Should().BeNull();
     }

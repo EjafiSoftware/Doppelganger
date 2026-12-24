@@ -4,7 +4,7 @@ using System.Text;
 namespace Ejafi.Lookalike.Generators;
 
 /// <summary>Fills account, web, and network fields in test data.</summary>
-public readonly struct InternetModule(Generator generator)
+public readonly struct InternetModule(Fake fake)
 {
     private const string PasswordSymbols = "!@#$%^&*-_=+?";
     private const string PasswordAlphanumerics =
@@ -19,7 +19,7 @@ public readonly struct InternetModule(Generator generator)
     private const int MacAddressOctets = 6;
     private const int OctetDigits = 2;
 
-    private RandomSource Random => generator.Random;
+    private RandomSource Random => fake.Random;
 
     /// <summary>Supplies an e-mail address at example.com, example.net, or example.org, which RFC 2606 reserves, so mail can't reach a real inbox.</summary>
     public string Email(string? firstName = null, string? lastName = null) =>
@@ -35,8 +35,8 @@ public readonly struct InternetModule(Generator generator)
     /// <summary>Supplies a login such as "amelia.okafor" or "lchen42", built from the names when they're passed.</summary>
     public string UserName(string? firstName = null, string? lastName = null)
     {
-        var first = ToAsciiToken(firstName ?? generator.Name.First());
-        var last = ToAsciiToken(lastName ?? generator.Name.Last());
+        var first = ToAsciiToken(firstName ?? fake.Name.First());
+        var last = ToAsciiToken(lastName ?? fake.Name.Last());
         if (first.Length == 0)
         {
             first = FallbackFirstName;
@@ -73,7 +73,7 @@ public readonly struct InternetModule(Generator generator)
     public string UrlWithPath() => $"{Url()}/{Slug()}";
 
     /// <summary>Supplies a lowercase, hyphenated path segment such as "lorem-ipsum-dolor".</summary>
-    public string Slug(int wordCount = 3) => generator.Text.JoinWords(wordCount, '-');
+    public string Slug(int wordCount = 3) => fake.Text.JoinWords(wordCount, '-');
 
     /// <summary>Supplies a dotted-quad address in the unicast range.</summary>
     public string Ipv4() => $"{Random.Int(1, 223)}.{Random.Int(0, 255)}.{Random.Int(0, 255)}.{Random.Int(1, 254)}";

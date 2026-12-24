@@ -6,9 +6,9 @@ namespace Ejafi.Lookalike.AutoFill;
 internal sealed class MemberFiller
 {
     private readonly ulong _nameHash;
-    private readonly Action<object, Generator, FillSite> _fill;
+    private readonly Action<object, Fake, FillSite> _fill;
 
-    private MemberFiller(MemberInfo member, Type type, Action<object, object?>? set, Action<object, Generator, FillSite> fill)
+    private MemberFiller(MemberInfo member, Type type, Action<object, object?>? set, Action<object, Fake, FillSite> fill)
     {
         Name = member.Name;
         Type = type;
@@ -37,7 +37,7 @@ internal sealed class MemberFiller
 
     public static MemberFiller For(FieldInfo field) => ForSettable(field, field.FieldType, field.SetValue);
 
-    public void Fill(object instance, Generator generator, FillSite parent) => _fill(instance, generator, parent.Descend(_nameHash));
+    public void Fill(object instance, Fake fake, FillSite parent) => _fill(instance, fake, parent.Descend(_nameHash));
 
     private static MemberFiller ForSettable(MemberInfo member, Type type, Action<object, object?> set)
     {
@@ -46,9 +46,9 @@ internal sealed class MemberFiller
             member,
             type,
             set,
-            (instance, generator, site) =>
+            (instance, fake, site) =>
             {
-                if (makeValue(generator, site) is { } value)
+                if (makeValue(fake, site) is { } value)
                 {
                     set(instance, value);
                 }
@@ -58,12 +58,12 @@ internal sealed class MemberFiller
     private static bool CanHoldItems(Type type) =>
         type == typeof(object) || (type != typeof(string) && type.IsAssignableTo(typeof(IEnumerable)));
 
-    private static Action<object, Generator, FillSite> CreateExistingCollectionFill(PropertyInfo property)
+    private static Action<object, Fake, FillSite> CreateExistingCollectionFill(PropertyInfo property)
     {
         CollectionFiller? filler = null;
-        return (instance, generator, site) =>
+        return (instance, fake, site) =>
         {
-            if (site.Depth > generator.MaxDepth || property.GetValue(instance) is not { } collection)
+            if (site.Depth > fake.MaxDepth || property.GetValue(instance) is not { } collection)
             {
                 return;
             }
@@ -75,7 +75,7 @@ internal sealed class MemberFiller
                 filler = current;
             }
 
-            current?.FillExisting(collection, generator, site);
+            current?.FillExisting(collection, fake, site);
         };
     }
 }

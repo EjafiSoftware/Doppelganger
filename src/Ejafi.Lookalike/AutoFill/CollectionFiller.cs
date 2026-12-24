@@ -45,14 +45,14 @@ internal abstract class CollectionFiller
             : null;
     }
 
-    public virtual object Make(Generator generator, FillSite site)
+    public virtual object Make(Fake fake, FillSite site)
     {
         var collection = Activator.CreateInstance(CollectionType) ?? throw new NoUsableConstructorException(CollectionType);
-        FillExisting(collection, generator, site);
+        FillExisting(collection, fake, site);
         return collection;
     }
 
-    public abstract void FillExisting(object collection, Generator generator, FillSite site);
+    public abstract void FillExisting(object collection, Fake fake, FillSite site);
 
     protected static string FindSingular(string name) => name.Length > 1 && name.EndsWith('s') ? name[..^1] : name;
 

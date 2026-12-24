@@ -8,34 +8,34 @@ public class MakeBenchmarks
     private const int Seed = 42;
     private const int BatchSize = 1000;
 
-    private static readonly Recipe<Customer> _recipe = new Recipe<Customer>()
-        .With(customer => customer.Id, generator => generator.Index + 1)
+    private static readonly Fake<Customer> _recipe = new Fake<Customer>()
+        .With(customer => customer.Id, fake => fake.Index + 1)
         .With(customer => customer.Status, Status.Active);
 
-    private readonly Generator _generator = new(Reference.CreateClock(), Seed);
+    private readonly Fake _fake = new(Reference.CreateClock(), Seed);
 
     [Benchmark]
     [AllocationLimit(120)]
-    public Generator CreateGenerator() => new(TimeProvider.System, Seed);
+    public Fake CreateFake() => new(TimeProvider.System, Seed);
 
     [Benchmark]
     [AllocationLimit(3000)]
-    public Customer MakeCustomer() => _generator.Make<Customer>();
+    public Customer MakeCustomer() => _fake.Make<Customer>();
 
     [Benchmark]
     [AllocationLimit(3000)]
-    public Customer MakeCustomerFromRecipe() => _recipe.Make(_generator);
+    public Customer MakeCustomerFromRecipe() => _recipe.Make(_fake);
 
     [Benchmark]
     [AllocationLimit(7700)]
     public Customer MakeCustomerFromExtendedRecipe() =>
-        _recipe.With(customer => customer.Status, Status.Closed).Make(_generator);
+        _recipe.With(customer => customer.Status, Status.Closed).Make(_fake);
 
     [Benchmark]
     [AllocationLimit(700)]
-    public Product MakePositionalRecord() => _generator.Make<Product>();
+    public Product MakePositionalRecord() => _fake.Make<Product>();
 
     [Benchmark]
     [AllocationLimit(34_000)]
-    public List<int> MakeIntegers() => _generator.Make<int>(BatchSize);
+    public List<int> MakeIntegers() => _fake.Make<int>(BatchSize);
 }

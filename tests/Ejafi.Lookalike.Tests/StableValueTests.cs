@@ -4,14 +4,14 @@ public sealed class StableValueTests(ITestOutputHelper output)
 {
     private readonly int _seed = new TestInputs(output).SubjectSeed;
 
-    private Generator CreateGenerator() => new(Reference.CreateClock(), _seed);
+    private Fake CreateFake() => new(Reference.CreateClock(), _seed);
 
     [Fact]
     public void Make_KeepsOtherMemberValues_WhenTypeGainsMember()
     {
-        var before = CreateGenerator().Make<ContactCard>();
+        var before = CreateFake().Make<ContactCard>();
 
-        var after = CreateGenerator().Make<ContactCardWithPhone>();
+        var after = CreateFake().Make<ContactCardWithPhone>();
 
         after.City.Should().Be(before.City);
     }
@@ -19,11 +19,11 @@ public sealed class StableValueTests(ITestOutputHelper output)
     [Fact]
     public void Make_KeepsOtherMemberValues_WhenRuleIsAdded()
     {
-        var before = new Recipe<Customer>().Make(CreateGenerator());
+        var before = new Fake<Customer>().Make(CreateFake());
 
-        var after = new Recipe<Customer>()
-            .With(customer => customer.Phone, generator => generator.Text.Paragraph())
-            .Make(CreateGenerator());
+        var after = new Fake<Customer>()
+            .With(customer => customer.Phone, fake => fake.Text.Paragraph())
+            .Make(CreateFake());
 
         after.HomeAddress.Should().BeEquivalentTo(before.HomeAddress);
     }
@@ -31,11 +31,11 @@ public sealed class StableValueTests(ITestOutputHelper output)
     [Fact]
     public void Make_KeepsLaterObjects_WhenRuleIsAdded()
     {
-        var before = new Recipe<Customer>().Make(CreateGenerator(), 2);
+        var before = new Fake<Customer>().Make(CreateFake(), 2);
 
-        var after = new Recipe<Customer>()
-            .With(customer => customer.Phone, generator => generator.Text.Paragraph())
-            .Make(CreateGenerator(), 2);
+        var after = new Fake<Customer>()
+            .With(customer => customer.Phone, fake => fake.Text.Paragraph())
+            .Make(CreateFake(), 2);
 
         after[1].Orders.Should().BeEquivalentTo(before[1].Orders);
     }
@@ -43,11 +43,11 @@ public sealed class StableValueTests(ITestOutputHelper output)
     [Fact]
     public void Make_KeepsLaterObjects_WhenGetOnlyCollectionIsExcluded()
     {
-        var before = new Recipe<TreeNode>().Make(CreateGenerator(), 2);
+        var before = new Fake<TreeNode>().Make(CreateFake(), 2);
 
-        var after = new Recipe<TreeNode>()
+        var after = new Fake<TreeNode>()
             .Without(node => node.Children)
-            .Make(CreateGenerator(), 2);
+            .Make(CreateFake(), 2);
 
         after[1].Parent.Should().BeEquivalentTo(before[1].Parent);
     }
@@ -55,11 +55,11 @@ public sealed class StableValueTests(ITestOutputHelper output)
     [Fact]
     public void Make_KeepsLaterMemberValues_WhenCollectionRuleIsAdded()
     {
-        var before = new Recipe<Customer>().Make(CreateGenerator());
+        var before = new Fake<Customer>().Make(CreateFake());
 
-        var after = new Recipe<Customer>()
-            .With(customer => customer.Orders, generator => [.. generator.Make<Order>(5)])
-            .Make(CreateGenerator());
+        var after = new Fake<Customer>()
+            .With(customer => customer.Orders, fake => [.. fake.Make<Order>(5)])
+            .Make(CreateFake());
 
         after.Scores.Should().BeEquivalentTo(before.Scores);
     }

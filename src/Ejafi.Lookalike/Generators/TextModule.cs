@@ -3,7 +3,7 @@ using System.Text;
 namespace Ejafi.Lookalike.Generators;
 
 /// <summary>Fills free-text fields with lorem ipsum placeholder text.</summary>
-public readonly struct TextModule(Generator generator)
+public readonly struct TextModule(Fake fake)
 {
     private const int MinSentenceWords = 4;
     private const int MaxSentenceWords = 12;
@@ -14,7 +14,7 @@ public readonly struct TextModule(Generator generator)
 
     private static readonly char[] _trailingPunctuation = ['.', ',', ' '];
 
-    private RandomSource Random => generator.Random;
+    private RandomSource Random => fake.Random;
 
     /// <summary>Supplies one lowercase lorem ipsum word.</summary>
     public string Word() => Random.Pick(EnglishWords.LoremWords);
@@ -100,7 +100,7 @@ public readonly struct TextModule(Generator generator)
         return text.ToString();
     }
 
-    private StringBuilder StartText() => generator.TextBuffer.Clear();
+    private StringBuilder StartText() => fake.TextBuffer.Clear();
 
     private int DrawSentenceLength() => Random.Int(MinSentenceWords, MaxSentenceWords);
 

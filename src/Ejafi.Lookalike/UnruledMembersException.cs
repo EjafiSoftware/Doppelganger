@@ -1,6 +1,6 @@
 namespace Ejafi.Lookalike;
 
-/// <summary>Reports the members of a strict recipe's type that don't have a rule or a <see cref="Recipe{T}.Without{TProp}"/>.</summary>
+/// <summary>Reports the members of a strict recipe's type that don't have a rule or a <see cref="Fake{T}.Without{TProp}"/>.</summary>
 public sealed class UnruledMembersException : LookalikeException
 {
     /// <summary>Reports that <paramref name="memberNames"/> on <paramref name="targetType"/> don't have rules.</summary>

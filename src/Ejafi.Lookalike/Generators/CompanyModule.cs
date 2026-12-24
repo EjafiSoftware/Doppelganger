@@ -1,16 +1,16 @@
 namespace Ejafi.Lookalike.Generators;
 
 /// <summary>Fills employer and organization fields in test data.</summary>
-public readonly struct CompanyModule(Generator generator)
+public readonly struct CompanyModule(Fake fake)
 {
     private const double SuffixChance = 0.5;
 
-    private RandomSource Random => generator.Random;
+    private RandomSource Random => fake.Random;
 
     /// <summary>Supplies a business such as "Cobalt Analytics LLC" or "Okafor Logistics".</summary>
     public string Name()
     {
-        var first = Random.Bool() ? Random.Pick(EnglishWords.CompanyAdjectives) : generator.Name.Last();
+        var first = Random.Bool() ? Random.Pick(EnglishWords.CompanyAdjectives) : fake.Name.Last();
         var noun = Random.Pick(EnglishWords.CompanyNouns);
         return Random.Chance(SuffixChance) ? $"{first} {noun} {Suffix()}" : $"{first} {noun}";
     }

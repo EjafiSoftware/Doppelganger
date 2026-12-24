@@ -3,7 +3,7 @@ using System.Globalization;
 namespace Ejafi.Lookalike.Generators;
 
 /// <summary>Fills payment and banking fields with numbers that pass validation but match no real account.</summary>
-public readonly struct FinanceModule(Generator generator)
+public readonly struct FinanceModule(Fake fake)
 {
     private const char VisaPrefix = '4';
     private const int CardDigits = 16;
@@ -12,7 +12,7 @@ public readonly struct FinanceModule(Generator generator)
     private const int MaxCardExpiryMonths = 60;
     private const string CardExpiryFormat = "MM/yy";
 
-    private RandomSource Random => generator.Random;
+    private RandomSource Random => fake.Random;
 
     /// <summary>Supplies a money amount between <paramref name="min"/> and <paramref name="max"/>.</summary>
     public decimal Amount(decimal min = 0, decimal max = 1000, int decimals = 2) => Random.Decimal(min, max, decimals);
@@ -45,9 +45,9 @@ public readonly struct FinanceModule(Generator generator)
     /// <summary>Supplies a 3-digit card security code.</summary>
     public string Cvv() => Random.Digits(CvvDigits);
 
-    /// <summary>Supplies an MM/yy card expiry within five years after <see cref="Generator.UtcNow"/>.</summary>
+    /// <summary>Supplies an MM/yy card expiry within five years after <see cref="Fake.UtcNow"/>.</summary>
     public string CardExpiry() =>
-        generator.UtcNow
+        fake.UtcNow
             .AddMonths(Random.Int(1, MaxCardExpiryMonths))
             .ToString(CardExpiryFormat, CultureInfo.InvariantCulture);
 

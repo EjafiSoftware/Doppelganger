@@ -15,12 +15,12 @@ internal static class ValueFillers
         if (target.IsEnum)
         {
             object[] values = [.. Enum.GetValues(target).Cast<object>()];
-            return DrawFromOwnStream(generator => generator.Random.Pick(values));
+            return DrawFromOwnStream(fake => fake.Random.Pick(values));
         }
 
         if (target == typeof(object))
         {
-            return DrawFromOwnStream(generator => generator.Text.Word());
+            return DrawFromOwnStream(fake => fake.Text.Word());
         }
 
         if (target.IsGenericType && target.GetGenericTypeDefinition() == typeof(KeyValuePair<,>))
@@ -29,13 +29,13 @@ internal static class ValueFillers
         }
 
         var fill = CreateNestedFiller(target, name);
-        return (generator, site) => site.Depth > generator.MaxDepth ? null : fill(generator, site);
+        return (fake, site) => site.Depth > fake.MaxDepth ? null : fill(fake, site);
     }
 
-    private static ValueFiller DrawFromOwnStream(Func<Generator, object> generate) => (generator, site) =>
+    private static ValueFiller DrawFromOwnStream(Func<Fake, object> generate) => (fake, site) =>
     {
-        using var stream = generator.Random.EnterStream(site.StreamSeed);
-        return generate(generator);
+        using var stream = fake.Random.EnterStream(site.StreamSeed);
+        return generate(fake);
     };
 
     private static ValueFiller CreatePairFiller(Type pairType)
@@ -43,10 +43,10 @@ internal static class ValueFillers
         var arguments = pairType.GetGenericArguments();
         var fillKey = Create(arguments[0], string.Empty);
         var fillValue = Create(arguments[1], string.Empty);
-        return (generator, site) => Activator.CreateInstance(
+        return (fake, site) => Activator.CreateInstance(
             pairType,
-            fillKey(generator, site.SelectPairKey()),
-            fillValue(generator, site.SelectPairValue()));
+            fillKey(fake, site.SelectPairKey()),
+            fillValue(fake, site.SelectPairValue()));
     }
 
     private static ValueFiller CreateNestedFiller(Type type, string name)

@@ -1,13 +1,13 @@
 namespace Ejafi.Lookalike.Generators;
 
 /// <summary>Fills product and barcode fields in test data.</summary>
-public readonly struct CommerceModule(Generator generator)
+public readonly struct CommerceModule(Fake fake)
 {
     private const double VariantChance = 0.3;
     private const int Ean13PayloadDigits = 12;
     private const int HexColorDigits = 6;
 
-    private RandomSource Random => generator.Random;
+    private RandomSource Random => fake.Random;
 
     /// <summary>Supplies a catalog item such as "Kestrel Wireless Earbuds" or "Alder Yoga Mat Pro".</summary>
     public string ProductName()

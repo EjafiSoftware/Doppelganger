@@ -1,6 +1,6 @@
 namespace Ejafi.Lookalike;
 
-/// <summary>Limits how many items <see cref="Generator.Make{T}()"/> puts in each collection.</summary>
+/// <summary>Limits how many items <see cref="Fake.Make{T}()"/> puts in each collection.</summary>
 public readonly record struct CollectionSize
 {
     /// <summary>Puts exactly <paramref name="size"/> items in each collection.</summary>

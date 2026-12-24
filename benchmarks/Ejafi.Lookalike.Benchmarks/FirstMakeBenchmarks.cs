@@ -13,5 +13,5 @@ public class FirstMakeBenchmarks
     public int Count { get; set; }
 
     [Benchmark]
-    public List<Customer> MakeCustomersInNewProcess() => new Generator(Reference.CreateClock(), Seed).Make<Customer>(Count);
+    public List<Customer> MakeCustomersInNewProcess() => new Fake(Reference.CreateClock(), Seed).Make<Customer>(Count);
 }

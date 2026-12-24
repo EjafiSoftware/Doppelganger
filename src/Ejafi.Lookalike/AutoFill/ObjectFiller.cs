@@ -27,12 +27,12 @@ internal sealed class ObjectFiller
 
     public static ObjectFiller For(Type type) => _fillers.GetOrAdd(type, static type => new ObjectFiller(type));
 
-    public object Make(Generator generator, FillSite site)
+    public object Make(Fake fake, FillSite site)
     {
-        var instance = Construct(generator, site);
+        var instance = Construct(fake, site);
         foreach (var member in _membersAfterConstruction.Value)
         {
-            member.Fill(instance, generator, site);
+            member.Fill(instance, fake, site);
         }
 
         return instance;
@@ -48,11 +48,11 @@ internal sealed class ObjectFiller
                 .Select(member => member.Name)
             : [];
 
-    public object Construct(Generator generator, FillSite site)
+    public object Construct(Fake fake, FillSite site)
     {
         if (_constructor.Value is { } constructor)
         {
-            return constructor.Invoke(generator, site);
+            return constructor.Invoke(fake, site);
         }
 
         return Activator.CreateInstance(_type) ?? throw new NoUsableConstructorException(_type);

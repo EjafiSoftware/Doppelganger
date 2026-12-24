@@ -6,12 +6,12 @@ public sealed class MakeTests(ITestOutputHelper output)
 {
     private readonly int _seed = new TestInputs(output).SubjectSeed;
 
-    private Generator CreateGenerator() => new(Reference.CreateClock(), _seed);
+    private Fake CreateFake() => new(Reference.CreateClock(), _seed);
 
     [Fact]
     public void Make_GivesReservedEmail_WhenMemberIsNamedEmail()
     {
-        var customer = CreateGenerator().Make<Customer>();
+        var customer = CreateFake().Make<Customer>();
 
         new MailAddress(customer.Email).Host.Should().BeOneOf(ReservedDomains.All);
     }
@@ -19,7 +19,7 @@ public sealed class MakeTests(ITestOutputHelper output)
     [Fact]
     public void Make_GivesFictionalPhone_WhenMemberIsNamedPhone()
     {
-        var customer = CreateGenerator().Make<Customer>();
+        var customer = CreateFake().Make<Customer>();
 
         customer.Phone.Should().MatchRegex(Patterns.FictionalPhone);
     }
@@ -27,7 +27,7 @@ public sealed class MakeTests(ITestOutputHelper output)
     [Fact]
     public void Make_GivesAdultAge_WhenMemberIsNamedAge()
     {
-        var customer = CreateGenerator().Make<Customer>();
+        var customer = CreateFake().Make<Customer>();
 
         customer.Age.Should().BeInRange(18, 90);
     }
@@ -35,7 +35,7 @@ public sealed class MakeTests(ITestOutputHelper output)
     [Fact]
     public void Make_GivesPastDate_WhenDateMemberHasNoFutureHint()
     {
-        var customer = CreateGenerator().Make<Customer>();
+        var customer = CreateFake().Make<Customer>();
 
         customer.CreatedAt.Should().BeOnOrBefore(Reference.Date);
     }
@@ -43,7 +43,7 @@ public sealed class MakeTests(ITestOutputHelper output)
     [Fact]
     public void Make_GivesAdultBirthday_WhenMemberIsNamedDateOfBirth()
     {
-        var customer = CreateGenerator().Make<Customer>();
+        var customer = CreateFake().Make<Customer>();
 
         customer.DateOfBirth.Should().BeOnOrBefore(new DateOnly(2007, 6, 15));
     }
@@ -51,7 +51,7 @@ public sealed class MakeTests(ITestOutputHelper output)
     [Fact]
     public void Make_FillsNestedObjects_ByDefault()
     {
-        var customer = CreateGenerator().Make<Customer>();
+        var customer = CreateFake().Make<Customer>();
 
         (customer.HomeAddress?.ZipCode).Should().MatchRegex(@"^\d{5}$");
     }
@@ -59,7 +59,7 @@ public sealed class MakeTests(ITestOutputHelper output)
     [Fact]
     public void Make_FillsCollectionsWithinDefaultSize_ByDefault()
     {
-        var customer = CreateGenerator().Make<Customer>();
+        var customer = CreateFake().Make<Customer>();
 
         customer.Orders.Should().HaveCountGreaterThanOrEqualTo(1).And.HaveCountLessThanOrEqualTo(3);
     }
@@ -67,7 +67,7 @@ public sealed class MakeTests(ITestOutputHelper output)
     [Fact]
     public void Make_FillsCollectionElements_ByDefault()
     {
-        var customer = CreateGenerator().Make<Customer>();
+        var customer = CreateFake().Make<Customer>();
 
         customer.Orders.Should().AllSatisfy(order => order.Sku.Should().MatchRegex(@"^[A-Z]{3}-\d{5}$"));
     }
@@ -75,7 +75,7 @@ public sealed class MakeTests(ITestOutputHelper output)
     [Fact]
     public void Make_FillsDictionaries_ByDefault()
     {
-        var customer = CreateGenerator().Make<Customer>();
+        var customer = CreateFake().Make<Customer>();
 
         customer.Scores.Should().NotBeEmpty();
     }
@@ -83,20 +83,20 @@ public sealed class MakeTests(ITestOutputHelper output)
     [Fact]
     public void Make_ReturnsEquivalentObject_WhenSeedIsRepeated()
     {
-        var first = CreateGenerator().Make<Customer>();
+        var first = CreateFake().Make<Customer>();
 
-        var second = CreateGenerator().Make<Customer>();
+        var second = CreateFake().Make<Customer>();
 
         second.Should().BeEquivalentTo(first);
     }
 
     [Fact]
-    public void Seed_ReplaysObject_WhenGeneratorDrewItsOwnSeed()
+    public void Seed_ReplaysObject_WhenFakeDrewItsOwnSeed()
     {
-        var original = new Generator(Reference.CreateClock());
+        var original = new Fake(Reference.CreateClock());
         var customer = original.Make<Customer>();
 
-        var replayed = new Generator(Reference.CreateClock(), original.Seed).Make<Customer>();
+        var replayed = new Fake(Reference.CreateClock(), original.Seed).Make<Customer>();
 
         replayed.Should().BeEquivalentTo(customer);
     }
@@ -104,7 +104,7 @@ public sealed class MakeTests(ITestOutputHelper output)
     [Fact]
     public void Make_FillsConstructorParameters_WhenTypeIsPositionalRecord()
     {
-        var product = CreateGenerator().Make<Product>();
+        var product = CreateFake().Make<Product>();
 
         product.Url.Scheme.Should().Be(Uri.UriSchemeHttps);
     }
@@ -112,7 +112,7 @@ public sealed class MakeTests(ITestOutputHelper output)
     [Fact]
     public void Make_FillsOwnTypeParameter_WhenRecordRefersToItself()
     {
-        var category = CreateGenerator().Make<Category>();
+        var category = CreateFake().Make<Category>();
 
         category.Parent.Should().NotBeNull();
     }
@@ -120,10 +120,10 @@ public sealed class MakeTests(ITestOutputHelper output)
     [Fact]
     public void Make_LeavesOwnTypeParameterNull_WhenNestingExceedsMaxDepth()
     {
-        var generator = CreateGenerator();
-        generator.MaxDepth = 1;
+        var fake = CreateFake();
+        fake.MaxDepth = 1;
 
-        var category = generator.Make<Category>();
+        var category = fake.Make<Category>();
 
         (category.Parent?.Parent).Should().BeNull();
     }
@@ -131,7 +131,7 @@ public sealed class MakeTests(ITestOutputHelper output)
     [Fact]
     public void Make_KeepsConstructorValue_WhenConstructorSetsMember()
     {
-        var coupon = CreateGenerator().Make<Coupon>();
+        var coupon = CreateFake().Make<Coupon>();
 
         coupon.Code.Should().MatchRegex("^[a-z]{3}-[0-9]{4}$");
     }
@@ -139,10 +139,10 @@ public sealed class MakeTests(ITestOutputHelper output)
     [Fact]
     public void Make_LeavesMemberNull_WhenNestingExceedsMaxDepth()
     {
-        var generator = CreateGenerator();
-        generator.MaxDepth = 2;
+        var fake = CreateFake();
+        fake.MaxDepth = 2;
 
-        var node = generator.Make<TreeNode>();
+        var node = fake.Make<TreeNode>();
 
         (node.Parent?.Parent?.Parent).Should().BeNull();
     }
@@ -150,10 +150,10 @@ public sealed class MakeTests(ITestOutputHelper output)
     [Fact]
     public void Make_KeepsInitializedCollection_WhenNestingExceedsMaxDepth()
     {
-        var generator = CreateGenerator();
-        generator.MaxDepth = 0;
+        var fake = CreateFake();
+        fake.MaxDepth = 0;
 
-        var shipment = generator.Make<Shipment>();
+        var shipment = fake.Make<Shipment>();
 
         shipment.Tags.Should().NotBeNull().And.BeEmpty();
     }
@@ -161,10 +161,10 @@ public sealed class MakeTests(ITestOutputHelper output)
     [Fact]
     public void Make_LeavesArrayEmpty_WhenItemsExceedMaxDepth()
     {
-        var generator = CreateGenerator();
-        generator.MaxDepth = 1;
+        var fake = CreateFake();
+        fake.MaxDepth = 1;
 
-        var shipment = generator.Make<Shipment>();
+        var shipment = fake.Make<Shipment>();
 
         shipment.Orders.Should().BeEmpty();
     }
@@ -172,10 +172,10 @@ public sealed class MakeTests(ITestOutputHelper output)
     [Fact]
     public void Make_FillsNestedObject_WhenNestingIsWithinMaxDepth()
     {
-        var generator = CreateGenerator();
-        generator.MaxDepth = 2;
+        var fake = CreateFake();
+        fake.MaxDepth = 2;
 
-        var node = generator.Make<TreeNode>();
+        var node = fake.Make<TreeNode>();
 
         (node.Parent?.Parent).Should().NotBeNull();
     }
@@ -183,7 +183,7 @@ public sealed class MakeTests(ITestOutputHelper output)
     [Fact]
     public void Make_FillsGetOnlyCollections_ByDefault()
     {
-        var node = CreateGenerator().Make<TreeNode>();
+        var node = CreateFake().Make<TreeNode>();
 
         node.Children.Should().NotBeEmpty();
     }
@@ -201,10 +201,10 @@ public sealed class MakeTests(ITestOutputHelper output)
     [Fact]
     public void Make_UsesConfiguredSize_WhenTypeIsList()
     {
-        var generator = CreateGenerator();
-        generator.CollectionSize = new(5);
+        var fake = CreateFake();
+        fake.CollectionSize = new(5);
 
-        var list = generator.Make<List<int>>();
+        var list = fake.Make<List<int>>();
 
         list.Should().HaveCount(5);
     }
@@ -212,10 +212,10 @@ public sealed class MakeTests(ITestOutputHelper output)
     [Fact]
     public void Make_UsesConfiguredSize_WhenTypeIsArray()
     {
-        var generator = CreateGenerator();
-        generator.CollectionSize = new(5);
+        var fake = CreateFake();
+        fake.CollectionSize = new(5);
 
-        var array = generator.Make<int[]>();
+        var array = fake.Make<int[]>();
 
         array.Should().HaveCount(5);
     }
@@ -223,10 +223,10 @@ public sealed class MakeTests(ITestOutputHelper output)
     [Fact]
     public void Make_UsesConfiguredSize_WhenTypeIsSet()
     {
-        var generator = CreateGenerator();
-        generator.CollectionSize = new(5);
+        var fake = CreateFake();
+        fake.CollectionSize = new(5);
 
-        var set = generator.Make<HashSet<Guid>>();
+        var set = fake.Make<HashSet<Guid>>();
 
         set.Should().HaveCount(5);
     }
@@ -234,10 +234,10 @@ public sealed class MakeTests(ITestOutputHelper output)
     [Fact]
     public void Make_UsesConfiguredSize_WhenTypeIsDictionaryInterface()
     {
-        var generator = CreateGenerator();
-        generator.CollectionSize = new(5);
+        var fake = CreateFake();
+        fake.CollectionSize = new(5);
 
-        var dictionary = generator.Make<IReadOnlyDictionary<Guid, string>>();
+        var dictionary = fake.Make<IReadOnlyDictionary<Guid, string>>();
 
         dictionary.Should().HaveCount(5);
     }
@@ -245,7 +245,7 @@ public sealed class MakeTests(ITestOutputHelper output)
     [Fact]
     public void Make_FillsKeysAndValues_WhenTypeIsListOfPairs()
     {
-        var pairs = CreateGenerator().Make<List<KeyValuePair<string, Guid>>>();
+        var pairs = CreateFake().Make<List<KeyValuePair<string, Guid>>>();
 
         pairs.Should().AllSatisfy(pair =>
         {
@@ -257,10 +257,10 @@ public sealed class MakeTests(ITestOutputHelper output)
     [Fact]
     public void Make_FillsPairKeys_WhenPairsExceedMaxDepth()
     {
-        var generator = CreateGenerator();
-        generator.MaxDepth = 0;
+        var fake = CreateFake();
+        fake.MaxDepth = 0;
 
-        var pairs = generator.Make<List<KeyValuePair<string, Guid>>>();
+        var pairs = fake.Make<List<KeyValuePair<string, Guid>>>();
 
         pairs.Should().AllSatisfy(pair => pair.Key.Should().NotBeNullOrEmpty());
     }
@@ -268,7 +268,7 @@ public sealed class MakeTests(ITestOutputHelper output)
     [Fact]
     public void Make_CreatesNonEmptyGuid_WhenTypeIsGuid()
     {
-        var guid = CreateGenerator().Make<Guid>();
+        var guid = CreateFake().Make<Guid>();
 
         guid.Should().NotBe(Guid.Empty);
     }
@@ -276,7 +276,7 @@ public sealed class MakeTests(ITestOutputHelper output)
     [Fact]
     public void Make_CreatesNonEmptyString_WhenTypeIsString()
     {
-        var text = CreateGenerator().Make<string>();
+        var text = CreateFake().Make<string>();
 
         text.Should().NotBeNullOrEmpty();
     }
@@ -284,7 +284,7 @@ public sealed class MakeTests(ITestOutputHelper output)
     [Fact]
     public void Make_FillsMembers_WhenTypeIsStruct()
     {
-        var point = CreateGenerator().Make<Point>();
+        var point = CreateFake().Make<Point>();
 
         point.Should().NotBe(default(Point));
     }
@@ -292,7 +292,7 @@ public sealed class MakeTests(ITestOutputHelper output)
     [Fact]
     public void Make_FillsConstructorParameters_WhenStructIsImmutable()
     {
-        var money = CreateGenerator().Make<Money>();
+        var money = CreateFake().Make<Money>();
 
         money.Amount.Should().BeInRange(1, 1000);
     }
@@ -300,7 +300,7 @@ public sealed class MakeTests(ITestOutputHelper output)
     [Fact]
     public void Make_LeavesStructDefault_WhenConstructorParameterHasNoMember()
     {
-        var tokens = CreateGenerator().Make<CancellationToken>(20);
+        var tokens = CreateFake().Make<CancellationToken>(20);
 
         tokens.Should().AllBeEquivalentTo(CancellationToken.None);
     }
@@ -308,7 +308,7 @@ public sealed class MakeTests(ITestOutputHelper output)
     [Fact]
     public void Make_CreatesDefinedValue_WhenTypeIsEnum()
     {
-        var status = CreateGenerator().Make<Status>();
+        var status = CreateFake().Make<Status>();
 
         status.Should().BeDefined();
     }
@@ -316,7 +316,7 @@ public sealed class MakeTests(ITestOutputHelper output)
     [Fact]
     public void Make_CreatesValue_WhenTypeIsNullable()
     {
-        var value = CreateGenerator().Make<int?>();
+        var value = CreateFake().Make<int?>();
 
         value.Should().NotBeNull();
     }
@@ -324,7 +324,7 @@ public sealed class MakeTests(ITestOutputHelper output)
     [Fact]
     public void Make_FillsPublicFields_ByDefault()
     {
-        var item = CreateGenerator().Make<WithFields>();
+        var item = CreateFake().Make<WithFields>();
 
         new MailAddress(item.Email).Host.Should().BeOneOf(ReservedDomains.All);
     }
@@ -332,7 +332,7 @@ public sealed class MakeTests(ITestOutputHelper output)
     [Fact]
     public void Make_LeavesReadOnlyFields_ByDefault()
     {
-        var item = CreateGenerator().Make<WithFields>();
+        var item = CreateFake().Make<WithFields>();
 
         item.Fixed.Should().Be(WithFields.FixedValue);
     }
@@ -340,9 +340,9 @@ public sealed class MakeTests(ITestOutputHelper output)
     [Fact]
     public void Make_ThrowsNoUsableConstructor_WhenTypeHasNoPublicConstructor()
     {
-        var generator = CreateGenerator();
+        var fake = CreateFake();
 
-        var act = () => generator.Make<NoPublicConstructor>();
+        var act = () => fake.Make<NoPublicConstructor>();
 
         act.Should().Throw<NoUsableConstructorException>().Which.TargetType.Should().Be<NoPublicConstructor>();
     }
@@ -350,7 +350,7 @@ public sealed class MakeTests(ITestOutputHelper output)
     [Fact]
     public void Make_UsesSingularMemberName_WhenFillingCollectionElements()
     {
-        var contacts = CreateGenerator().Make<ContactList>();
+        var contacts = CreateFake().Make<ContactList>();
 
         contacts.Emails.Should().AllSatisfy(email => new MailAddress(email).Host.Should().BeOneOf(ReservedDomains.All));
     }
@@ -358,7 +358,7 @@ public sealed class MakeTests(ITestOutputHelper output)
     [Fact]
     public void Make_ReturnsRequestedCount_WhenCountIsGiven()
     {
-        var customers = CreateGenerator().Make<Customer>(5);
+        var customers = CreateFake().Make<Customer>(5);
 
         customers.Should().HaveCount(5);
     }
@@ -366,7 +366,7 @@ public sealed class MakeTests(ITestOutputHelper output)
     [Fact]
     public void Make_ReturnsDifferentObjects_WhenCountIsGiven()
     {
-        var orders = CreateGenerator().Make<Order>(2);
+        var orders = CreateFake().Make<Order>(2);
 
         orders[1].Should().NotBeEquivalentTo(orders[0]);
     }

@@ -3,28 +3,28 @@ using System.Globalization;
 
 namespace Ejafi.Lookalike.Generators;
 
-/// <summary>Fills date and time fields with UTC values in whole seconds, relative to <see cref="Generator.UtcNow"/>, which a test fixes with a fake clock to get the same dates on every run.</summary>
-public readonly struct DateModule(Generator generator)
+/// <summary>Fills date and time fields with UTC values in whole seconds, relative to <see cref="Fake.UtcNow"/>, which a test fixes with a fake clock to get the same dates on every run.</summary>
+public readonly struct DateModule(Fake fake)
 {
     private const double DaysPerYear = 365.25;
 
-    private RandomSource Random => generator.Random;
+    private RandomSource Random => fake.Random;
 
-    /// <summary>Supplies a moment up to <paramref name="years"/> years before <paramref name="from"/> or <see cref="Generator.UtcNow"/>.</summary>
+    /// <summary>Supplies a moment up to <paramref name="years"/> years before <paramref name="from"/> or <see cref="Fake.UtcNow"/>.</summary>
     /// <exception cref="ArgumentException"><paramref name="from"/> is a local time.</exception>
     public DateTime Past(double years = 1, DateTime? from = null) =>
         DrawBefore(ReadReference(from, nameof(from)), TimeSpan.FromDays(DaysPerYear * years));
 
-    /// <summary>Supplies a moment up to <paramref name="years"/> years after <paramref name="from"/> or <see cref="Generator.UtcNow"/>.</summary>
+    /// <summary>Supplies a moment up to <paramref name="years"/> years after <paramref name="from"/> or <see cref="Fake.UtcNow"/>.</summary>
     /// <exception cref="ArgumentException"><paramref name="from"/> is a local time.</exception>
     public DateTime Future(double years = 1, DateTime? from = null) =>
         DrawAfter(ReadReference(from, nameof(from)), TimeSpan.FromDays(DaysPerYear * years));
 
-    /// <summary>Supplies a moment up to <paramref name="days"/> days before <see cref="Generator.UtcNow"/>.</summary>
-    public DateTime Recent(double days = 1) => DrawBefore(generator.UtcNow, TimeSpan.FromDays(days));
+    /// <summary>Supplies a moment up to <paramref name="days"/> days before <see cref="Fake.UtcNow"/>.</summary>
+    public DateTime Recent(double days = 1) => DrawBefore(fake.UtcNow, TimeSpan.FromDays(days));
 
-    /// <summary>Supplies a moment up to <paramref name="days"/> days after <see cref="Generator.UtcNow"/>.</summary>
-    public DateTime Soon(double days = 1) => DrawAfter(generator.UtcNow, TimeSpan.FromDays(days));
+    /// <summary>Supplies a moment up to <paramref name="days"/> days after <see cref="Fake.UtcNow"/>.</summary>
+    public DateTime Soon(double days = 1) => DrawAfter(fake.UtcNow, TimeSpan.FromDays(days));
 
     /// <summary>Supplies a moment in an inclusive range, reading unspecified bounds as UTC.</summary>
     /// <exception cref="ArgumentException"><paramref name="start"/> or <paramref name="end"/> is a local time.</exception>
@@ -51,12 +51,12 @@ public readonly struct DateModule(Generator generator)
         return DateOnly.FromDayNumber(Random.Int(start.DayNumber, end.DayNumber));
     }
 
-    /// <summary>Supplies a date of birth for someone whose age on the day of <see cref="Generator.UtcNow"/> is in an inclusive range, where a February 29 birthday counts on February 28 in common years.</summary>
+    /// <summary>Supplies a date of birth for someone whose age on the day of <see cref="Fake.UtcNow"/> is in an inclusive range, where a February 29 birthday counts on February 28 in common years.</summary>
     public DateOnly Birthday(int minAge = 18, int maxAge = 80)
     {
         ArgumentOutOfRangeException.ThrowIfNegative(minAge);
         ArgumentOutOfRangeException.ThrowIfLessThan(maxAge, minAge);
-        var today = DateOnly.FromDateTime(generator.UtcNow);
+        var today = DateOnly.FromDateTime(fake.UtcNow);
         var latest = today.AddYears(-minAge);
         var earliest = today.AddYears(-(maxAge + 1)).AddDays(1);
         if (HasReachedAge(earliest, maxAge + 1, today))
@@ -104,7 +104,7 @@ public readonly struct DateModule(Generator generator)
     private static bool HasReachedAge(DateOnly dateOfBirth, int age, DateOnly day) => dateOfBirth.AddYears(age) <= day;
 
     private DateTime ReadReference(DateTime? from, string parameterName) =>
-        from is { } value ? ReadAsUtc(value, parameterName) : generator.UtcNow;
+        from is { } value ? ReadAsUtc(value, parameterName) : fake.UtcNow;
 
     private DateTime DrawBefore(DateTime reference, TimeSpan span)
     {

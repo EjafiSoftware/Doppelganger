@@ -3,7 +3,7 @@ using System.Globalization;
 namespace Ejafi.Lookalike.Generators;
 
 /// <summary>Fills phone fields with North American numbers from the range reserved for fiction.</summary>
-public readonly struct PhoneModule(Generator generator)
+public readonly struct PhoneModule(Fake fake)
 {
     private const string FictionalExchange = "555";
     private const int MinAreaCode = 200;
@@ -22,7 +22,7 @@ public readonly struct PhoneModule(Generator generator)
     /// <summary>Supplies a three-digit area code that doesn't start with 0 or 1.</summary>
     public string AreaCode() => DrawAreaCode().ToString(CultureInfo.InvariantCulture);
 
-    private int DrawAreaCode() => generator.Random.Int(MinAreaCode, MaxAreaCode);
+    private int DrawAreaCode() => fake.Random.Int(MinAreaCode, MaxAreaCode);
 
-    private int DrawFictionalLine() => generator.Random.Int(MinFictionalLine, MaxFictionalLine);
+    private int DrawFictionalLine() => fake.Random.Int(MinFictionalLine, MaxFictionalLine);
 }

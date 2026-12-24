@@ -3,13 +3,13 @@ using System.Globalization;
 namespace Ejafi.Lookalike.Generators;
 
 /// <summary>Fills address fields in test data with US-format values.</summary>
-public readonly struct AddressModule(Generator generator)
+public readonly struct AddressModule(Fake fake)
 {
     private const double PrefixedCityChance = 0.3;
     private const int CoordinateDecimals = 6;
     private const int MaxBuildingNumber = 9999;
 
-    private RandomSource Random => generator.Random;
+    private RandomSource Random => fake.Random;
 
     /// <summary>Supplies the house number of a street address, from 1 to 9999.</summary>
     public string BuildingNumber() => DrawBuildingNumber().ToString(CultureInfo.InvariantCulture);

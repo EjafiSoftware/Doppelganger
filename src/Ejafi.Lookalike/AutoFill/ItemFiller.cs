@@ -6,7 +6,7 @@ internal class ItemFiller<TItem>(Type collectionType, string name) : CollectionF
 
     private ValueFiller? _fillItem;
 
-    public override void FillExisting(object collection, Generator generator, FillSite site)
+    public override void FillExisting(object collection, Fake fake, FillSite site)
     {
         var items = (ICollection<TItem>)collection;
         if (items.IsReadOnly || items.Count > 0)
@@ -15,8 +15,8 @@ internal class ItemFiller<TItem>(Type collectionType, string name) : CollectionF
         }
 
         _fillItem ??= ValueFillers.Create(typeof(TItem), FindSingular(name));
-        using var stream = generator.Random.EnterStream(site.StreamSeed);
-        var size = generator.DrawCollectionSize();
+        using var stream = fake.Random.EnterStream(site.StreamSeed);
+        var size = fake.DrawCollectionSize();
         if (items is List<TItem> list)
         {
             list.EnsureCapacity(size);
@@ -24,7 +24,7 @@ internal class ItemFiller<TItem>(Type collectionType, string name) : CollectionF
 
         for (var attempt = 0; attempt < size * AttemptsPerItem && items.Count < size; attempt++)
         {
-            if (_fillItem(generator, site.DescendToElement(attempt)) is TItem item && CanAdd(items, item))
+            if (_fillItem(fake, site.DescendToElement(attempt)) is TItem item && CanAdd(items, item))
             {
                 items.Add(item);
             }

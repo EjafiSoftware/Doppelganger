@@ -1,9 +1,9 @@
 namespace Ejafi.Lookalike.Generators;
 
 /// <summary>Fills person-name and job-title fields in test data.</summary>
-public readonly struct NameModule(Generator generator)
+public readonly struct NameModule(Fake fake)
 {
-    private RandomSource Random => generator.Random;
+    private RandomSource Random => fake.Random;
 
     /// <summary>Supplies a given name, from the list for <paramref name="gender"/> when one is passed.</summary>
     public string First(Gender? gender = null) =>

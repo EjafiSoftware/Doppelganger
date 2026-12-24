@@ -6,7 +6,7 @@ using Ejafi.Lookalike.Generators;
 namespace Ejafi.Lookalike;
 
 /// <summary>Generates fake test data, with the same values on every run that passes the same seed.</summary>
-public sealed class Generator
+public sealed class Fake
 {
     private const double DefaultNullProbability = 0.2;
 
@@ -16,7 +16,7 @@ public sealed class Generator
     /// <summary>Starts a generator for one test, with dates relative to <paramref name="clock"/>.</summary>
     /// <param name="clock">Supplies the current time, usually the same fake clock the code under test reads.</param>
     /// <param name="seed">Repeats every value on each run that passes it, and gives new values on each run when omitted.</param>
-    public Generator(TimeProvider clock, int? seed = null)
+    public Fake(TimeProvider clock, int? seed = null)
     {
         ArgumentNullException.ThrowIfNull(clock);
         _clock = clock;
@@ -33,7 +33,7 @@ public sealed class Generator
     /// <summary>The clock's current time in UTC, which <see cref="Date"/> and <see cref="Person"/> count ages and relative dates from.</summary>
     public DateTime UtcNow => _clock.GetUtcNow().UtcDateTime;
 
-    /// <summary>The zero-based position of the object that <see cref="Recipe{T}"/> is making among the objects of its type that this generator has made, for sequential IDs.</summary>
+    /// <summary>The zero-based position of the object that <see cref="Fake{T}"/> is making among the objects of its type that this generator has made, for sequential IDs.</summary>
     public int Index { get; internal set; }
 
     /// <summary>Fills name and job title fields.</summary>

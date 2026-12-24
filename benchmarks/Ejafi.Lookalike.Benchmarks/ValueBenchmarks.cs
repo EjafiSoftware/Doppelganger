@@ -7,37 +7,37 @@ public class ValueBenchmarks
 {
     private const int Seed = 42;
 
-    private readonly Generator _generator = new(Reference.CreateClock(), Seed);
+    private readonly Fake _fake = new(Reference.CreateClock(), Seed);
 
     [Benchmark]
     [AllocationLimit(230)]
-    public string Email() => _generator.Internet.Email();
+    public string Email() => _fake.Internet.Email();
 
     [Benchmark]
     [AllocationLimit(60)]
-    public string Password() => _generator.Internet.Password();
+    public string Password() => _fake.Internet.Password();
 
     [Benchmark]
     [AllocationLimit(125)]
-    public string Ipv6() => _generator.Internet.Ipv6();
+    public string Ipv6() => _fake.Internet.Ipv6();
 
     [Benchmark]
     [AllocationLimit(70)]
-    public string PhoneNumber() => _generator.Phone.Number();
+    public string PhoneNumber() => _fake.Phone.Number();
 
     [Benchmark]
     [AllocationLimit(75)]
-    public string StreetAddress() => _generator.Address.StreetAddress();
+    public string StreetAddress() => _fake.Address.StreetAddress();
 
     [Benchmark]
     [AllocationLimit(70)]
-    public string CreditCardNumber() => _generator.Finance.CreditCardNumber();
+    public string CreditCardNumber() => _fake.Finance.CreditCardNumber();
 
     [Benchmark]
     [AllocationLimit(625)]
-    public string Paragraph() => _generator.Text.Paragraph();
+    public string Paragraph() => _fake.Text.Paragraph();
 
     [Benchmark]
     [AllocationLimit(0)]
-    public Status EnumValue() => _generator.Random.Enum<Status>();
+    public Status EnumValue() => _fake.Random.Enum<Status>();
 }
