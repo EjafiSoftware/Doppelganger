@@ -310,6 +310,41 @@ public sealed class RecipeTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void With_ReadsLaterMember_WhenFixedValueIsReplaced()
+    {
+        var recipe = _customerRecipe
+            .With(customer => customer.LastName, _inputs.DrawText(TextLength))
+            .With(customer => customer.FirstName, _inputs.DrawText(TextLength));
+
+        var customer = recipe.With(customer => customer.LastName, (_, built) => built.FirstName).Make(CreateFake());
+
+        customer.LastName.Should().Be(customer.FirstName);
+    }
+
+    [Fact]
+    public void With_UpdatesDependentMember_WhenMemberItReadsIsSetLater()
+    {
+        var firstName = _inputs.DrawText(TextLength);
+        var recipe = _customerRecipe.With(customer => customer.LastName, (_, built) => built.FirstName);
+
+        var customer = recipe.With(customer => customer.FirstName, firstName).Make(CreateFake());
+
+        customer.LastName.Should().Be(firstName);
+    }
+
+    [Fact]
+    public void With_KeepsOrder_WhenDependentRuleIsReplacedByAnother()
+    {
+        var recipe = _customerRecipe
+            .With(customer => customer.LastName, (_, built) => built.FirstName)
+            .With(customer => customer.Email, (_, built) => built.LastName);
+
+        var customer = recipe.With(customer => customer.LastName, (_, built) => built.FirstName + built.Age).Make(CreateFake());
+
+        customer.Email.Should().Be(customer.LastName);
+    }
+
+    [Fact]
     public void With_SetsMember_WhenSetterIsPrivate()
     {
         var userName = _inputs.DrawText(TextLength);

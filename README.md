@@ -31,6 +31,8 @@ var closed = Customers.With(c => c.Status, Status.Closed).Make(fake);
 
 A recipe still fills every member that doesn't have a rule, so you only write rules for the members your assertions read. The exception is a recipe with a `CreateWith` factory, which keeps the factory's values for those members. Every `With`, `WithType`, `Without`, `CreateWith`, `Strict`, and `Then` returns a new recipe, so a recipe can live in a static field and one test's extra rule doesn't reach another test. The seed, clock, and settings such as `CollectionSize` and `MaxDepth` come from the `Fake` you pass to `Make`. `f.Index` is the object's zero-based position among the objects of its type that this `Fake` has made, with or without a recipe, which works for sequential IDs. Nested objects that Lookalike fills in on its own don't count.
 
+A rule that reads the object, such as the one for `Email` above, runs after the rules that don't. A test can set `FirstName` later, and `Email` still uses it.
+
 Pass another recipe's `Make` to build a nested object, and call it with a count to build a collection.
 
 ```csharp
