@@ -46,7 +46,13 @@ internal sealed class MemberFiller
             member,
             type,
             set,
-            (instance, doppel, site) => set(instance, makeValue(doppel, site)));
+            (instance, doppel, site) =>
+            {
+                if (makeValue(doppel, site) is { } value)
+                {
+                    set(instance, value);
+                }
+            });
     }
 
     private static bool CanHoldItems(Type type) =>

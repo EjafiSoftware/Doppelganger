@@ -242,6 +242,16 @@ public sealed class RecipeTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void Make_ThrowsListingGetOnlyMembers_WhenStrictAndConstructorSetsThem()
+    {
+        var recipe = new Doppel<Badge>().Strict().With(badge => badge.Code, _inputs.DrawText(TextLength));
+
+        var act = () => recipe.Make(CreateDoppel());
+
+        act.Should().Throw<UnruledMembersException>().Which.MemberNames.Should().Equal(nameof(Badge.Holder));
+    }
+
+    [Fact]
     public void Make_AppliesTypeRule_WhenStrictAndEveryOtherMemberIsCovered()
     {
         var coordinate = _inputs.DrawDouble(-90, 90);

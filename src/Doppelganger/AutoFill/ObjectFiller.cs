@@ -38,7 +38,15 @@ internal sealed class ObjectFiller
         return instance;
     }
 
-    public bool IsSetByConstructor(MemberFiller member) => _constructor.Value?.HasParameterFor(member) ?? false;
+    public bool IsSetByConstructor(MemberFiller member) =>
+        _constructor.Value?.HasParameterFor(new PublicMember(member.Name, member.Type, member.Set is null)) ?? false;
+
+    public IEnumerable<string> FindReadOnlyMembersSetByConstructor() =>
+        _constructor.Value is { } constructor
+            ? PublicMember.FindAll(_type)
+                .Where(member => member.IsReadOnly && constructor.HasParameterFor(member))
+                .Select(member => member.Name)
+            : [];
 
     public object Construct(Doppel doppel, FillSite site)
     {

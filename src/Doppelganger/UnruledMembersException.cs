@@ -14,6 +14,6 @@ public sealed class UnruledMembersException : DoppelgangerException
     /// <summary>The type that the recipe builds.</summary>
     public Type TargetType { get; }
 
-    /// <summary>The settable members that don't have a rule.</summary>
+    /// <summary>The settable and constructor-set members that don't have a rule.</summary>
     public IReadOnlyList<string> MemberNames { get; }
 }

@@ -20,22 +20,23 @@ internal sealed class ConstructorFiller
 
     public static ConstructorFiller? FindFor(Type type)
     {
-        if (type.IsValueType || type.GetConstructor(Type.EmptyTypes) is not null)
+        if (type.GetConstructor(Type.EmptyTypes) is not null)
         {
             return null;
         }
 
+        if (type.IsValueType)
+        {
+            return FindForStruct(type);
+        }
+
         var constructor = type.GetConstructors()
-            .Where(candidate => candidate.GetParameters().All(parameter => parameter.ParameterType != type))
+            .Where(candidate => !IsCopyConstructor(candidate))
             .MaxBy(candidate => candidate.GetParameters().Length);
         return constructor is null ? throw new NoUsableConstructorException(type) : new ConstructorFiller(constructor);
     }
 
-    public bool HasParameterFor(MemberFiller member) =>
-        Array.Exists(
-            _constructor.GetParameters(),
-            parameter => parameter.ParameterType == member.Type &&
-                string.Equals(parameter.Name, member.Name, StringComparison.OrdinalIgnoreCase));
+    public bool HasParameterFor(PublicMember member) => Array.Exists(_constructor.GetParameters(), member.IsSetBy);
 
     public object Invoke(Doppel doppel, FillSite site)
     {
@@ -47,4 +48,20 @@ internal sealed class ConstructorFiller
 
         return _constructor.Invoke(arguments);
     }
+
+    private static ConstructorFiller? FindForStruct(Type type)
+    {
+        var members = PublicMember.FindAll(type);
+        var constructor = type.GetConstructors()
+            .Where(candidate => IsNeededToSet(members, candidate.GetParameters()))
+            .MaxBy(candidate => candidate.GetParameters().Length);
+        return constructor is null ? null : new ConstructorFiller(constructor);
+    }
+
+    private static bool IsNeededToSet(PublicMember[] members, ParameterInfo[] parameters) =>
+        Array.TrueForAll(parameters, parameter => Array.Exists(members, member => member.IsSetBy(parameter))) &&
+        Array.Exists(members, member => member.IsReadOnly && Array.Exists(parameters, member.IsSetBy));
+
+    private static bool IsCopyConstructor(ConstructorInfo constructor) =>
+        constructor.GetParameters() is [var parameter] && parameter.ParameterType == constructor.DeclaringType;
 }

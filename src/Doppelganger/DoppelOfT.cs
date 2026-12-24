@@ -67,7 +67,7 @@ public sealed class Doppel<T>
         return copy;
     }
 
-    /// <summary>Requires a rule or a <see cref="Without{TProp}"/> for every settable member, so a member added to the type later fails the test instead of getting a value nobody chose.</summary>
+    /// <summary>Requires a rule or a <see cref="Without{TProp}"/> for every settable member and every get-only member the constructor sets, so a member added to the type later fails the test instead of getting a value nobody chose.</summary>
     public Doppel<T> Strict()
     {
         var copy = Copy();
@@ -85,7 +85,7 @@ public sealed class Doppel<T>
     }
 
     /// <summary>Builds an object with the seed, clock, and settings of the test's <paramref name="doppel"/>.</summary>
-    /// <exception cref="UnruledMembersException">The recipe is strict and a settable member doesn't have a rule or a <see cref="Without{TProp}"/>.</exception>
+    /// <exception cref="UnruledMembersException">The recipe is strict and a member it covers doesn't have a rule or a <see cref="Without{TProp}"/>.</exception>
     /// <exception cref="NoUsableConstructorException">The recipe doesn't have a factory and Doppelganger can't construct the type.</exception>
     public T Make(Doppel doppel)
     {
@@ -183,7 +183,7 @@ public sealed class Doppel<T>
         var rules = new List<Rule>();
         foreach (var member in filler.Members)
         {
-            if (IsCoveredByMemberRule(member))
+            if (IsCoveredByMemberRule(member.Name))
             {
                 continue;
             }
@@ -204,10 +204,12 @@ public sealed class Doppel<T>
 
     private void EnsureAllMembersCovered()
     {
-        var missing = ObjectFiller.For(typeof(T)).Members
-            .Where(member => member.Set is not null && !IsCoveredByMemberRule(member) && FindTypeRule(member) is null)
-            .Select(member => member.Name)
-            .ToList();
+        var filler = ObjectFiller.For(typeof(T));
+        var settable = filler.Members
+            .Where(member => member.Set is not null && FindTypeRule(member) is null)
+            .Select(member => member.Name);
+        var readOnly = _factory is null ? filler.FindReadOnlyMembersSetByConstructor() : [];
+        var missing = settable.Concat(readOnly).Where(name => !IsCoveredByMemberRule(name)).ToList();
 
         if (missing.Count > 0)
         {
@@ -215,8 +217,8 @@ public sealed class Doppel<T>
         }
     }
 
-    private bool IsCoveredByMemberRule(MemberFiller member) =>
-        _excluded.Contains(member.Name) || Array.Exists(_rules, rule => rule.Name == member.Name);
+    private bool IsCoveredByMemberRule(string name) =>
+        _excluded.Contains(name) || Array.Exists(_rules, rule => rule.Name == name);
 
     private TypeRule? FindTypeRule(MemberFiller member) => Array.Find(_typeRules, rule => rule.Type == member.Type);
 
