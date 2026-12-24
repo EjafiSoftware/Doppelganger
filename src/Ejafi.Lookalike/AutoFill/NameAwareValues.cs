@@ -4,8 +4,7 @@ namespace Ejafi.Lookalike.AutoFill;
 
 internal static class NameAwareValues
 {
-    private const int MinimumSuffixKeyLength = 4;
-    private const string IdSuffix = "id";
+    private const string PersonNameKey = "name";
 
     private static readonly NameRule[] _stringRules =
     [
@@ -13,24 +12,30 @@ internal static class NameAwareValues
         new(["firstname", "givenname", "forename"], fake => fake.Name.First()),
         new(["lastname", "surname", "familyname"], fake => fake.Name.Last()),
         new(["middlename"], fake => fake.Name.First()),
-        new(["fullname", "displayname", "name", "contactname", "customername"], fake => fake.Name.Full()),
+        new(
+            [
+                "fullname", "displayname", PersonNameKey, "contactname", "customername", "personname", "employeename", "ownername",
+                "authorname", "recipientname", "sendername",
+            ],
+            fake => fake.Name.Full()),
         new(["username", "login", "handle", "nickname"], fake => fake.Internet.UserName()),
         new(["password", "passwordhash", "secret"], fake => fake.Internet.Password()),
         new(["jobtitle", "position", "occupation", "role"], fake => fake.Name.JobTitle()),
         new(["company", "companyname", "employer", "organization", "organisation"], fake => fake.Company.Name()),
-        new(["department"], fake => fake.Company.Department()),
+        new(["department", "departmentname"], fake => fake.Company.Department()),
         new(["phone", "phonenumber", "mobile", "cell", "telephone", "fax"], fake => fake.Phone.Number()),
         new(["street", "streetaddress", "address", "address1", "addressline1", "line1"], fake => fake.Address.StreetAddress()),
         new(["address2", "addressline2", "line2"], fake => fake.Address.SecondaryAddress()),
-        new(["city", "town"], fake => fake.Address.City()),
+        new(["city", "cityname", "town"], fake => fake.Address.City()),
         new(["state", "province", "region"], fake => fake.Address.StateAbbreviation()),
         new(["zip", "zipcode", "postalcode", "postcode"], fake => fake.Address.ZipCode()),
-        new(["country"], fake => fake.Address.Country()),
+        new(["country", "countryname"], fake => fake.Address.Country()),
         new(["countrycode"], fake => fake.Address.CountryCode()),
         new(["url", "website", "homepage", "link", "uri"], fake => fake.Internet.Url()),
         new(["domain", "domainname", "host", "hostname"], fake => fake.Internet.DomainName()),
         new(["ip", "ipaddress", "ipv4"], fake => fake.Internet.Ipv4()),
         new(["ipv6"], fake => fake.Internet.Ipv6()),
+        new(["macaddress"], fake => fake.Internet.MacAddress()),
         new(["slug"], fake => fake.Internet.Slug()),
         new(["useragent"], fake => fake.Internet.UserAgent()),
         new(["currency", "currencycode"], fake => fake.Finance.CurrencyCode()),
@@ -41,7 +46,7 @@ internal static class NameAwareValues
         new(["color", "colour"], fake => fake.Commerce.Color()),
         new(["sku", "productcode"], fake => fake.Commerce.Sku()),
         new(["product", "productname"], fake => fake.Commerce.ProductName()),
-        new(["category"], fake => fake.Commerce.Category()),
+        new(["category", "categoryname"], fake => fake.Commerce.Category()),
         new(["title", "subject", "headline", "caption", "label"], fake => fake.Text.Title()),
         new(
             ["description", "summary", "bio", "about", "body", "content", "text", "message", "notes", "note", "comment", "comments"],
@@ -52,31 +57,54 @@ internal static class NameAwareValues
         new(["gender", "sex"], fake => fake.Random.Enum<Gender>().ToString()),
     ];
 
-    private static readonly string[] _futureHints = ["expir", "due", "deadline", "scheduled", "end", "future"];
+    private static readonly IntegerRule[] _integerRules =
+    [
+        new(["age"], 18, 90),
+        new(["year"], fake => new IntegerRange(fake.UtcNow.Year - 60, fake.UtcNow.Year)),
+        new(["month"], 1, 12),
+        new(["day"], 1, 28),
+        new(["hour"], 0, 23),
+        new(["minute", "second"], 0, 59),
+        new(["port"], 1024, 65535),
+        new(["rating", "stars"], 1, 5),
+        new(["percent", "percentage"], 0, 100),
+        new(["id"], 1, 100_000),
+    ];
+
+    private static readonly IntegerRule _countRule = new(["count", "quantity", "qty"], 1, 100);
+
+    private static readonly IntegerRange _allIntegers = new(int.MinValue, int.MaxValue);
+
+    private static readonly IntegerRange _unnamedIntegers = new(1, 10_000);
+
+    private static readonly string[] _futureWords =
+        ["expiry", "expires", "expiration", "expire", "due", "deadline", "scheduled", "end", "ends", "future"];
+
+    private static readonly string[] _birthWords = ["birth", "birthday", "birthdate", "dob"];
 
     public static Func<Fake, object>? Find(Type type, string memberName)
     {
-        var key = memberName.Replace("_", string.Empty, StringComparison.Ordinal).ToLowerInvariant();
+        var name = new MemberName(memberName);
         return Type.GetTypeCode(type) switch
         {
             _ when type.IsEnum => null,
-            TypeCode.String => FindString(key),
+            TypeCode.String => FindString(name),
             TypeCode.Boolean => fake => fake.Random.Bool(),
             TypeCode.Char => fake => fake.Random.Character(RandomSource.UppercaseLetterCharacters),
-            TypeCode.SByte => fake => (sbyte)fake.Random.Int(sbyte.MinValue, sbyte.MaxValue),
-            TypeCode.Byte => fake => (byte)fake.Random.Int(0, byte.MaxValue),
-            TypeCode.Int16 => fake => (short)fake.Random.Int(0, short.MaxValue),
-            TypeCode.UInt16 => fake => (ushort)fake.Random.Int(0, ushort.MaxValue),
-            TypeCode.Int32 => Map(FindInt(key), value => value),
-            TypeCode.UInt32 => Map(FindInt(key), value => (uint)value),
-            TypeCode.Int64 => Map(FindInt(key), value => (long)value),
-            TypeCode.UInt64 => Map(FindInt(key), value => (ulong)value),
-            TypeCode.Single => Map(FindDouble(key), value => (float)value),
-            TypeCode.Double => Map(FindDouble(key), value => value),
-            TypeCode.Decimal => Map(FindDecimal(key), value => value),
-            TypeCode.DateTime => Map(FindDateTime(key), value => value),
-            _ when type == typeof(DateTimeOffset) => Map(FindDateTime(key), value => new DateTimeOffset(value)),
-            _ when type == typeof(DateOnly) => Map(FindDateTime(key), DateOnly.FromDateTime),
+            TypeCode.SByte => Map(FindInteger(name, new(sbyte.MinValue, sbyte.MaxValue)), value => (sbyte)value),
+            TypeCode.Byte => Map(FindInteger(name, new(0, byte.MaxValue)), value => (byte)value),
+            TypeCode.Int16 => Map(FindInteger(name, new(0, short.MaxValue)), value => (short)value),
+            TypeCode.UInt16 => Map(FindInteger(name, new(0, ushort.MaxValue)), value => (ushort)value),
+            TypeCode.Int32 => Map(FindInteger(name), value => value),
+            TypeCode.UInt32 => Map(FindInteger(name), value => (uint)value),
+            TypeCode.Int64 => Map(FindInteger(name), value => (long)value),
+            TypeCode.UInt64 => Map(FindInteger(name), value => (ulong)value),
+            TypeCode.Single => Map(FindDouble(name.Whole), value => (float)value),
+            TypeCode.Double => Map(FindDouble(name.Whole), value => value),
+            TypeCode.Decimal => Map(FindDecimal(name.Whole), value => value),
+            TypeCode.DateTime => Map(FindDateTime(name), value => value),
+            _ when type == typeof(DateTimeOffset) => Map(FindDateTime(name), value => new DateTimeOffset(value)),
+            _ when type == typeof(DateOnly) => Map(FindDateTime(name), DateOnly.FromDateTime),
             _ when type == typeof(TimeOnly) => fake => fake.Date.TimeOfDay(),
             _ when type == typeof(TimeSpan) => fake => fake.Date.Duration(),
             _ when type == typeof(Guid) => fake => fake.Random.Guid(),
@@ -90,42 +118,31 @@ internal static class NameAwareValues
         where TResult : struct =>
         fake => convert(generate(fake));
 
-    private static Func<Fake, string> FindString(string key)
+    private static Func<Fake, string> FindString(MemberName name)
     {
-        if (Array.Find(_stringRules, rule => rule.Keys.Contains(key)) is { } exact)
-        {
-            return exact.Generate;
-        }
-
-        if (key.EndsWith(IdSuffix, StringComparison.Ordinal))
-        {
-            return fake => fake.Random.Guid().ToString();
-        }
-
-        var suffixRule = Array.Find(
-            _stringRules,
-            rule => rule.Keys.Any(ruleKey => ruleKey.Length >= MinimumSuffixKeyLength && key.EndsWith(ruleKey, StringComparison.Ordinal)));
-        return suffixRule?.Generate ?? (fake => fake.Text.Word() + fake.Random.Int(1, 999).ToString(CultureInfo.InvariantCulture));
+        var rule = name.FindLongestEnding(
+            ending => ending == PersonNameKey && name.Whole != PersonNameKey
+                ? null
+                : Array.Find(_stringRules, candidate => candidate.Keys.Contains(ending)));
+        return rule?.Generate ?? (fake => fake.Text.Word() + fake.Random.Int(1, 999).ToString(CultureInfo.InvariantCulture));
     }
 
-    private static Func<Fake, int> FindInt(string key) => key switch
-    {
-        "age" => fake => fake.Random.Int(18, 90),
-        "year" or "birthyear" => fake => fake.Random.Int(fake.UtcNow.Year - 60, fake.UtcNow.Year),
-        "month" => fake => fake.Random.Int(1, 12),
-        "day" => fake => fake.Random.Int(1, 28),
-        "hour" => fake => fake.Random.Int(0, 23),
-        "minute" or "second" => fake => fake.Random.Int(0, 59),
-        "port" => fake => fake.Internet.Port(),
-        "rating" or "stars" => fake => fake.Random.Int(1, 5),
-        "percent" or "percentage" => fake => fake.Random.Int(0, 100),
-        _ when key.EndsWith(IdSuffix, StringComparison.Ordinal) => fake => fake.Random.Int(1, 100_000),
-        _ when IsCountKey(key) => fake => fake.Random.Int(1, 100),
-        _ => fake => fake.Random.Int(1, 10_000),
-    };
+    private static Func<Fake, int> FindInteger(MemberName name) => FindInteger(name, _allIntegers, _unnamedIntegers);
 
-    private static bool IsCountKey(string key) =>
-        key.Contains("count", StringComparison.Ordinal) || key.Contains("quantity", StringComparison.Ordinal) || key == "qty";
+    private static Func<Fake, int> FindInteger(MemberName name, IntegerRange typeRange) => FindInteger(name, typeRange, typeRange);
+
+    private static Func<Fake, int> FindInteger(MemberName name, IntegerRange typeRange, IntegerRange defaultRange)
+    {
+        var rule = name.FindLongestEnding(ending => Array.Find(_integerRules, candidate => candidate.Keys.Contains(ending)))
+            ?? (name.HasAny(_countRule.Keys) ? _countRule : null);
+        return fake =>
+        {
+            var range = rule?.FindRange(fake) ?? defaultRange;
+            return range.FitsIn(typeRange)
+                ? fake.Random.Int(range.Min, range.Max)
+                : fake.Random.Int(defaultRange.Min, defaultRange.Max);
+        };
+    }
 
     private static Func<Fake, double> FindDouble(string key) => key switch
     {
@@ -144,15 +161,13 @@ internal static class NameAwareValues
         _ => fake => fake.Finance.Amount(1, 1000),
     };
 
-    private static Func<Fake, DateTime> FindDateTime(string key)
+    private static Func<Fake, DateTime> FindDateTime(MemberName name)
     {
-        if (key.Contains("birth", StringComparison.Ordinal) || key == "dob")
+        if (name.HasAny(_birthWords))
         {
             return fake => fake.Date.Birthday().ToDateTime(TimeOnly.MinValue, DateTimeKind.Utc);
         }
 
-        return Array.Exists(_futureHints, hint => key.Contains(hint, StringComparison.Ordinal))
-            ? fake => fake.Date.Future()
-            : fake => fake.Date.Past();
+        return name.HasAny(_futureWords) ? fake => fake.Date.Future() : fake => fake.Date.Past();
     }
 }

@@ -1,6 +1,6 @@
 # Lookalike
 
-Lookalike fills .NET test objects with realistic values. It reads member names, so `Email` gets an e-mail address, `BillingPhone` gets a phone number, and `DateOfBirth` gets an adult's birthday, without any setup.
+Lookalike fills .NET test objects with realistic values. It reads member names, so `Email` gets an e-mail address, `BillingPhone` gets a phone number, and `DateOfBirth` gets an adult's birthday, without any setup. It matches whole words at the end of a name, so `ClientIpAddress` gets an IP address and `FileName` doesn't get a person's name.
 
 ```sh
 dotnet add package Ejafi.Lookalike

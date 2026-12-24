@@ -69,7 +69,14 @@ internal abstract class CollectionFiller
 
     public abstract void FillExisting(object collection, Fake fake, FillSite site);
 
-    protected static string FindSingular(string name) => name.Length > 1 && name.EndsWith('s') ? name[..^1] : name;
+    protected static string FindSingular(string name) => name switch
+    {
+        [.. var stem, 'i', 'e', 's'] => $"{stem}y",
+        [.. var stem, 's', 's', 'e', 's'] => $"{stem}ss",
+        [.., 's', 's'] => name,
+        [_, .., 's'] => name[..^1],
+        _ => name,
+    };
 
     private object CreateCollection()
     {
