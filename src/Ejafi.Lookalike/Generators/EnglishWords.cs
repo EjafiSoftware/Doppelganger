@@ -139,7 +139,13 @@ internal static class EnglishWords
 
     public static readonly string[] TopLevelDomains = ["com", "net", "org", "io", "dev", "co"];
 
-    public static readonly string[] SafeEmailDomains = ["example.com", "example.net", "example.org"];
+    public static readonly string[] ReservedDomains = ["example.com", "example.net", "example.org"];
+
+    public static readonly string[] TestCardNumbers =
+    [
+        "4242424242424242", "4000056655665556", "5555555555554444", "2223003122003222", "5200828282828210",
+        "5105105105105100", "6011111111111117", "6011000990139424", "6011981111111113",
+    ];
 
     public static readonly string[] CurrencyCodes =
         ["USD", "EUR", "GBP", "JPY", "CAD", "AUD", "CHF", "CNY", "INR", "MXN", "BRL", "SEK", "NZD", "ZAR"];

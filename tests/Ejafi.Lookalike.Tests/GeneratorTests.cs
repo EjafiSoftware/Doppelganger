@@ -71,6 +71,14 @@ public sealed class GeneratorTests
     }
 
     [Fact]
+    public void Url_UsesReservedDomain_ByDefault()
+    {
+        var urls = Samples.Draw(SampleSize, () => _fake.Internet.Url());
+
+        urls.Should().AllSatisfy(url => string.Join('.', new Uri(url).Host.Split('.')[^2..]).Should().BeOneOf(ReservedDomains.All));
+    }
+
+    [Fact]
     public void Password_HasRequestedLength_WhenLengthIsGiven()
     {
         var password = _fake.Internet.Password(8);
@@ -288,6 +296,14 @@ public sealed class GeneratorTests
         var act = () => _fake.Date.Between(day.AddDays(1), day);
 
         act.Should().Throw<ArgumentOutOfRangeException>();
+    }
+
+    [Fact]
+    public void CreditCardNumber_UsesPublishedTestCard_ByDefault()
+    {
+        var numbers = Samples.Draw(SampleSize, () => _fake.Finance.CreditCardNumber());
+
+        numbers.Should().BeSubsetOf(PublishedTestCards.All);
     }
 
     [Fact]

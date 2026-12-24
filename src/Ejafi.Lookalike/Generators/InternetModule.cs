@@ -23,7 +23,7 @@ public readonly struct InternetModule(Fake fake)
 
     /// <summary>Supplies an e-mail address at example.com, example.net, or example.org, which RFC 2606 reserves, so mail can't reach a real inbox.</summary>
     public string Email(string? firstName = null, string? lastName = null) =>
-        $"{UserName(firstName, lastName)}@{Random.Pick(EnglishWords.SafeEmailDomains)}";
+        $"{UserName(firstName, lastName)}@{Random.Pick(EnglishWords.ReservedDomains)}";
 
     /// <summary>Supplies an e-mail address at a domain the caller chooses.</summary>
     public string EmailAt(string domain, string? firstName = null, string? lastName = null)
@@ -63,13 +63,13 @@ public readonly struct InternetModule(Fake fake)
     /// <summary>Supplies a top-level domain such as "org".</summary>
     public string DomainSuffix() => Random.Pick(EnglishWords.TopLevelDomains);
 
-    /// <summary>Supplies a host such as "copperleaf.io".</summary>
-    public string DomainName() => $"{DomainWord()}.{DomainSuffix()}";
+    /// <summary>Supplies a host such as "copperleaf.example.com", under a domain that RFC 2606 reserves, so a request can't reach a real site.</summary>
+    public string DomainName() => $"{DomainWord()}.{Random.Pick(EnglishWords.ReservedDomains)}";
 
-    /// <summary>Supplies a site address such as "https://www.copperleaf.com".</summary>
+    /// <summary>Supplies a site address such as "https://www.copperleaf.example.com".</summary>
     public string Url() => $"https://www.{DomainName()}";
 
-    /// <summary>Supplies a page address such as "https://www.copperleaf.com/dolor-magna".</summary>
+    /// <summary>Supplies a page address such as "https://www.copperleaf.example.com/dolor-magna".</summary>
     public string UrlWithPath() => $"{Url()}/{Slug()}";
 
     /// <summary>Supplies a lowercase, hyphenated path segment such as "lorem-ipsum-dolor".</summary>
