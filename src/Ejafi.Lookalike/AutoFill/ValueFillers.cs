@@ -15,7 +15,9 @@ internal static class ValueFillers
         if (target.IsEnum)
         {
             object[] values = [.. Enum.GetValues(target).Cast<object>()];
-            return DrawFromOwnStream(fake => fake.Random.Pick(values));
+            return values.Length == 0
+                ? (_, _) => throw new LookalikeException($"Cannot pick a {target.Name} because the enum doesn't have any values.")
+                : DrawFromOwnStream(fake => fake.Random.Pick(values));
         }
 
         if (target == typeof(object))
@@ -26,6 +28,11 @@ internal static class ValueFillers
         if (target.IsGenericType && target.GetGenericTypeDefinition() == typeof(KeyValuePair<,>))
         {
             return CreatePairFiller(target);
+        }
+
+        if (target.IsVariableBoundArray)
+        {
+            return (_, _) => throw new LookalikeException($"Cannot fill {target.Name} because Lookalike only fills arrays with one dimension.");
         }
 
         var fill = CreateNestedFiller(target, name);

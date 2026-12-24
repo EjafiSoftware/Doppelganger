@@ -49,7 +49,30 @@ internal static class MemberAccessor
                 throw new LookalikeException(
                     $"Cannot assign a value of type {value?.GetType().Name ?? "null"} to {member.DeclaringType?.Name}.{member.Name}.", exception);
             }
+            catch (TargetInvocationException exception)
+            {
+                throw CreateAccessorFailure("setter", member, exception);
+            }
         };
+    }
+
+    public static object? ReadValue(PropertyInfo property, object instance)
+    {
+        try
+        {
+            return property.GetValue(instance);
+        }
+        catch (TargetInvocationException exception)
+        {
+            throw CreateAccessorFailure("getter", property, exception);
+        }
+    }
+
+    private static LookalikeException CreateAccessorFailure(string accessor, MemberInfo member, TargetInvocationException exception)
+    {
+        var cause = exception.InnerException ?? exception;
+        return new LookalikeException(
+            $"The {accessor} of {member.DeclaringType?.Name}.{member.Name} threw {cause.GetType().Name}: {cause.Message}", cause);
     }
 
     private static object? NarrowNumber(object? value, Type storedType) =>

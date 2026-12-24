@@ -17,10 +17,11 @@ internal sealed class ObjectFiller
     private ObjectFiller(Type type)
     {
         _type = type;
-        _constructor = new Lazy<ConstructorFiller?>(() => ConstructorFiller.FindFor(type));
+        _constructor = new Lazy<ConstructorFiller?>(() => ConstructorFiller.FindFor(type), LazyThreadSafetyMode.PublicationOnly);
         _members = new Lazy<MemberFiller[]>(FindMembers);
         _membersAfterConstruction = new Lazy<MemberFiller[]>(
-            () => Array.FindAll(_members.Value, member => !IsSetByConstructor(member)));
+            () => Array.FindAll(_members.Value, member => !IsSetByConstructor(member)),
+            LazyThreadSafetyMode.PublicationOnly);
     }
 
     public IReadOnlyList<MemberFiller> Members => _members.Value;
@@ -50,12 +51,15 @@ internal sealed class ObjectFiller
 
     public object Construct(Fake fake, FillSite site)
     {
-        if (_constructor.Value is { } constructor)
+        var constructor = _constructor.Value;
+        try
         {
-            return constructor.Invoke(fake, site);
+            return constructor?.Invoke(fake, site) ?? Activator.CreateInstance(_type) ?? throw new NoUsableConstructorException(_type);
         }
-
-        return Activator.CreateInstance(_type) ?? throw new NoUsableConstructorException(_type);
+        catch (TargetInvocationException exception)
+        {
+            throw LookalikeException.CreateForConstructor(_type, exception);
+        }
     }
 
     private MemberFiller[] FindMembers()

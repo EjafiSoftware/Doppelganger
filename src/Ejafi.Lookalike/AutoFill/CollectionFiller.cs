@@ -47,7 +47,7 @@ internal abstract class CollectionFiller
 
     public virtual object Make(Fake fake, FillSite site)
     {
-        var collection = Activator.CreateInstance(CollectionType) ?? throw new NoUsableConstructorException(CollectionType);
+        var collection = CreateCollection();
         FillExisting(collection, fake, site);
         return collection;
     }
@@ -55,6 +55,18 @@ internal abstract class CollectionFiller
     public abstract void FillExisting(object collection, Fake fake, FillSite site);
 
     protected static string FindSingular(string name) => name.Length > 1 && name.EndsWith('s') ? name[..^1] : name;
+
+    private object CreateCollection()
+    {
+        try
+        {
+            return Activator.CreateInstance(CollectionType) ?? throw new NoUsableConstructorException(CollectionType);
+        }
+        catch (TargetInvocationException exception)
+        {
+            throw LookalikeException.CreateForConstructor(CollectionType, exception);
+        }
+    }
 
     private static CollectionFiller Create(Type fillerType, Type collectionType, string name) =>
         Activator.CreateInstance(fillerType, collectionType, name) as CollectionFiller

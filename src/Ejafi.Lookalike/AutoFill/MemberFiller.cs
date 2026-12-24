@@ -27,7 +27,7 @@ internal sealed class MemberFiller
     {
         if (property.SetMethod is { IsPublic: true })
         {
-            return ForSettable(property, property.PropertyType, property.SetValue);
+            return ForSettable(property, property.PropertyType);
         }
 
         return property.GetMethod is { IsPublic: true } && CanHoldItems(property.PropertyType)
@@ -35,12 +35,24 @@ internal sealed class MemberFiller
             : null;
     }
 
-    public static MemberFiller For(FieldInfo field) => ForSettable(field, field.FieldType, field.SetValue);
+    public static MemberFiller For(FieldInfo field) => ForSettable(field, field.FieldType);
 
-    public void Fill(object instance, Fake fake, FillSite parent) => _fill(instance, fake, parent.Descend(_nameHash));
-
-    private static MemberFiller ForSettable(MemberInfo member, Type type, Action<object, object?> set)
+    public void Fill(object instance, Fake fake, FillSite parent)
     {
+        try
+        {
+            _fill(instance, fake, parent.Descend(_nameHash));
+        }
+        catch (LookalikeException exception)
+        {
+            exception.AddOuterStep($".{Name}");
+            throw;
+        }
+    }
+
+    private static MemberFiller ForSettable(MemberInfo member, Type type)
+    {
+        var set = MemberAccessor.CreateSetter(type, member);
         var makeValue = ValueFillers.Create(type, member.Name);
         return new MemberFiller(
             member,
@@ -63,7 +75,7 @@ internal sealed class MemberFiller
         CollectionFiller? filler = null;
         return (instance, fake, site) =>
         {
-            if (site.Depth > fake.MaxDepth || property.GetValue(instance) is not { } collection)
+            if (site.Depth > fake.MaxDepth || MemberAccessor.ReadValue(property, instance) is not { } collection)
             {
                 return;
             }

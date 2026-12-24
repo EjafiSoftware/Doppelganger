@@ -81,10 +81,21 @@ public sealed class Fake
 
     /// <summary>Builds an object whose constructor arguments, settable members, nested objects, and collections all hold values that suit each member's name.</summary>
     /// <exception cref="NoUsableConstructorException">The type is an interface or abstract class, or it doesn't have a public constructor that Lookalike can call.</exception>
-    public T Make<T>() =>
-        RootFiller<T>.Fill(this, FillSite.CreateRoot(Random.NextStreamSeed())) is T value
-            ? value
-            : throw new NoUsableConstructorException(typeof(T));
+    /// <exception cref="LookalikeException">A constructor or setter rejected its value, or a member has a type that Lookalike can't fill.</exception>
+    public T Make<T>()
+    {
+        try
+        {
+            return RootFiller<T>.Fill(this, FillSite.CreateRoot(Random.NextStreamSeed())) is T value
+                ? value
+                : throw new NoUsableConstructorException(typeof(T));
+        }
+        catch (LookalikeException exception)
+        {
+            exception.CompletePath(typeof(T));
+            throw;
+        }
+    }
 
     /// <summary>Builds <paramref name="count"/> objects the way <see cref="Make{T}()"/> builds one.</summary>
     public List<T> Make<T>(int count) => Batch.Make(count, Make<T>);

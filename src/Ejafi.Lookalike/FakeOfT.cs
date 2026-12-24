@@ -87,6 +87,7 @@ public sealed class Fake<T>
     /// <summary>Builds an object with the seed, clock, and settings of the test's <paramref name="fake"/>.</summary>
     /// <exception cref="UnruledMembersException">The recipe is strict and a member it covers doesn't have a rule or a <see cref="Without{TProp}"/>.</exception>
     /// <exception cref="NoUsableConstructorException">The recipe doesn't have a factory and Lookalike can't construct the type.</exception>
+    /// <exception cref="LookalikeException">A constructor or setter rejected its value, or a member has a type that Lookalike can't fill.</exception>
     public T Make(Fake fake)
     {
         ArgumentNullException.ThrowIfNull(fake);
@@ -96,6 +97,11 @@ public sealed class Fake<T>
         try
         {
             return Build(fake, plan);
+        }
+        catch (LookalikeException exception)
+        {
+            exception.CompletePath(typeof(T));
+            throw;
         }
         finally
         {
