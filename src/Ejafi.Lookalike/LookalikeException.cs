@@ -25,11 +25,14 @@ public class LookalikeException : Exception
     /// <summary>What went wrong, followed by <see cref="MemberPath"/> when there is one.</summary>
     public override string Message => MemberPath is null ? base.Message : $"{base.Message} The failure was at {MemberPath}.";
 
-    internal static LookalikeException CreateForConstructor(Type type, TargetInvocationException exception)
-    {
-        var cause = exception.InnerException ?? exception;
-        return new LookalikeException($"The constructor of {type.Name} threw {cause.GetType().Name}: {cause.Message}", cause);
-    }
+    internal static LookalikeException CreateForConstructor(Type type, TargetInvocationException exception) =>
+        CreateForInvocation($"constructor of {type.Name}", exception);
+
+    internal static LookalikeException CreateForSetter(MemberInfo member, TargetInvocationException exception) =>
+        CreateForInvocation($"setter of {member.DeclaringType?.Name}.{member.Name}", exception);
+
+    internal static LookalikeException CreateForGetter(MemberInfo member, TargetInvocationException exception) =>
+        CreateForInvocation($"getter of {member.DeclaringType?.Name}.{member.Name}", exception);
 
     internal void AddOuterStep(string step)
     {
@@ -45,5 +48,11 @@ public class LookalikeException : Exception
         {
             MemberPath = root.Name + _pathFromRoot;
         }
+    }
+
+    private static LookalikeException CreateForInvocation(string invokedMember, TargetInvocationException exception)
+    {
+        var cause = exception.InnerException ?? exception;
+        return new LookalikeException($"The {invokedMember} threw {cause.GetType().Name}: {cause.Message}", cause);
     }
 }

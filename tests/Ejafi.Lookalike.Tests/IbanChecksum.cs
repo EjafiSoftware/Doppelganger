@@ -8,11 +8,12 @@ internal static class IbanChecksum
 {
     private const int Modulus = 97;
     private const int HeaderLength = 4;
+    private const int LetterOffset = 10;
 
     public static int ComputeRemainder(string iban)
     {
         var rearranged = iban[HeaderLength..] + iban[..HeaderLength];
-        var digits = string.Concat(rearranged.Select(character => char.IsAsciiDigit(character) ? character - '0' : character - 'A' + 10));
+        var digits = string.Concat(rearranged.Select(character => char.IsAsciiDigit(character) ? character - '0' : character - 'A' + LetterOffset));
         return (int)(BigInteger.Parse(digits, CultureInfo.InvariantCulture) % Modulus);
     }
 }

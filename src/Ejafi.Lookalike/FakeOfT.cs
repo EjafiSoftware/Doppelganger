@@ -19,14 +19,14 @@ public sealed class Fake<T>
     public Fake<T> With<TProp>(Expression<Func<T, TProp>> member, Func<Fake, TProp> generate)
     {
         ArgumentNullException.ThrowIfNull(generate);
-        return AddRule(member, (fake, _) => generate(fake), readsObject: false);
+        return AddRule(CreateRule(member, (fake, _) => generate(fake)));
     }
 
     /// <summary>Sets a member from a value that depends on other members, after every member whose rule doesn't read the object. Rules that read the object run in the order they were added, and replacing one keeps its place.</summary>
     public Fake<T> With<TProp>(Expression<Func<T, TProp>> member, Func<Fake, T, TProp> generate)
     {
         ArgumentNullException.ThrowIfNull(generate);
-        return AddRule(member, (fake, instance) => generate(fake, instance), readsObject: true);
+        return AddRule(CreateRule(member, (fake, instance) => generate(fake, instance)) with { ReadsObject = true });
     }
 
     /// <summary>Sets a member to the same value on every object.</summary>
@@ -38,7 +38,7 @@ public sealed class Fake<T>
         {
             Func<Fake, TProp> generate => With(member, generate),
             Func<Fake, T, TProp> generate => With(member, generate),
-            _ => AddRule(member, (_, _) => boxed, readsObject: false),
+            _ => AddRule(CreateRule(member, (_, _) => boxed)),
         };
     }
 
@@ -172,16 +172,20 @@ public sealed class Fake<T>
         return copy;
     }
 
-    private Fake<T> AddRule<TProp>(Expression<Func<T, TProp>> member, Func<Fake, T, object?> generate, bool readsObject)
+    private static Rule CreateRule<TProp>(Expression<Func<T, TProp>> member, Func<Fake, T, object?> generate)
     {
         ArgumentNullException.ThrowIfNull(member);
         var info = MemberAccessor.GetMember(member);
-        var rule = new Rule(info.Name, MemberAccessor.CreateSetter(typeof(T), info), generate, readsObject);
+        return new Rule(info.Name, MemberAccessor.CreateSetter(typeof(T), info), generate);
+    }
+
+    private Fake<T> AddRule(Rule rule)
+    {
         var copy = Copy();
-        copy._rules = Array.Exists(_rules, candidate => candidate.ReadsObject && candidate.Name == info.Name)
-            ? Array.ConvertAll(_rules, candidate => candidate.Name == info.Name ? rule : candidate)
-            : [.. _rules.Where(candidate => candidate.Name != info.Name), rule];
-        copy._excluded = Array.FindAll(_excluded, name => name != info.Name);
+        copy._rules = Array.Exists(_rules, candidate => candidate.ReadsObject && candidate.Name == rule.Name)
+            ? Array.ConvertAll(_rules, candidate => candidate.Name == rule.Name ? rule : candidate)
+            : [.. _rules.Where(candidate => candidate.Name != rule.Name), rule];
+        copy._excluded = Array.FindAll(_excluded, name => name != rule.Name);
         return copy;
     }
 
@@ -204,7 +208,7 @@ public sealed class Fake<T>
 
             if (member.Set is { } set && FindTypeRule(member) is { } typeRule)
             {
-                rules.Add(new Rule(member.Name, set, (fake, _) => typeRule.Generate(fake), ReadsObject: false));
+                rules.Add(new Rule(member.Name, set, (fake, _) => typeRule.Generate(fake)));
             }
             else if (!_isStrict && _factory is null && !filler.IsSetByConstructor(member))
             {
@@ -224,7 +228,10 @@ public sealed class Fake<T>
             .Where(member => member.Set is not null && FindTypeRule(member) is null)
             .Select(member => member.Name);
         var readOnly = _factory is null ? filler.FindReadOnlyMembersSetByConstructor() : [];
-        var missing = settable.Concat(readOnly).Where(name => !IsCoveredByMemberRule(name)).ToList();
+        var missing = settable
+            .Concat(readOnly)
+            .Where(name => !IsCoveredByMemberRule(name))
+            .ToList();
 
         if (missing.Count > 0)
         {
@@ -237,8 +244,10 @@ public sealed class Fake<T>
 
     private TypeRule? FindTypeRule(MemberFiller member) => Array.Find(_typeRules, rule => rule.Type == member.Type);
 
-    private sealed record Rule(string Name, Action<object, object?> Set, Func<Fake, T, object?> Generate, bool ReadsObject)
+    private sealed record Rule(string Name, Action<object, object?> Set, Func<Fake, T, object?> Generate)
     {
+        public bool ReadsObject { get; init; }
+
         public ulong NameHash { get; } = BitMixer.HashIgnoringCase(Name);
     }
 
