@@ -24,11 +24,26 @@ internal class ItemFiller<TItem>(Type collectionType, string name) : CollectionF
 
         for (var attempt = 0; attempt < size * AttemptsPerItem && items.Count < size; attempt++)
         {
-            if (_fillItem(fake, site.DescendToElement(attempt)) is TItem item && CanAdd(items, item))
+            try
             {
-                items.Add(item);
+                if (_fillItem(fake, site.DescendToElement(attempt)) is TItem item && CanAdd(items, item))
+                {
+                    items.Add(item);
+                }
+            }
+            catch (LookalikeException exception)
+            {
+                exception.AddOuterStep($"[{items.Count}]");
+                throw;
             }
         }
+    }
+
+    protected List<TItem> MakeItems(Fake fake, FillSite site)
+    {
+        var items = new List<TItem>();
+        FillExisting(items, fake, site);
+        return items;
     }
 
     protected virtual bool CanAdd(ICollection<TItem> items, TItem item) => true;

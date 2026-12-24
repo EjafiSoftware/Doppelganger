@@ -1,3 +1,4 @@
+using System.Globalization;
 using System.Net;
 using System.Net.Mail;
 using Microsoft.Extensions.Time.Testing;
@@ -350,6 +351,41 @@ public sealed class GeneratorTests
         var isValid = FinanceModule.IsRoutingNumberValid(number);
 
         isValid.Should().Be(expected);
+    }
+
+    [Fact]
+    public void RoutingNumber_StartsWithFederalReserveDistrict_ByDefault()
+    {
+        var numbers = Samples.Draw(SampleSize, () => _fake.Finance.RoutingNumber());
+
+        numbers.Should().AllSatisfy(number => int.Parse(number[..2], CultureInfo.InvariantCulture).Should().BeInRange(1, 12));
+    }
+
+    [Theory]
+    [InlineData("DE89370400440532013000")]
+    [InlineData("GB29NWBK60161331926819")]
+    [InlineData("NL91ABNA0417164300")]
+    public void ComputeRemainder_ReturnsOne_WhenIbanIsFromRegistry(string iban)
+    {
+        var remainder = IbanChecksum.ComputeRemainder(iban);
+
+        remainder.Should().Be(1);
+    }
+
+    [Fact]
+    public void Iban_PassesChecksum_ByDefault()
+    {
+        var ibans = Samples.Draw(SampleSize, () => _fake.Finance.Iban());
+
+        ibans.Should().AllSatisfy(iban => IbanChecksum.ComputeRemainder(iban).Should().Be(1));
+    }
+
+    [Fact]
+    public void Iban_HasNationalFormat_ByDefault()
+    {
+        var ibans = Samples.Draw(SampleSize, () => _fake.Finance.Iban());
+
+        ibans.Should().AllSatisfy(iban => iban.Should().MatchRegex(@"^((AT\d{18})|(DE\d{20})|((GB|IE)\d{2}[A-Z]{4}\d{14})|(NL\d{2}[A-Z]{4}\d{10}))$"));
     }
 
     [Fact]

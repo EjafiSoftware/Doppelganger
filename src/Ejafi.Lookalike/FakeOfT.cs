@@ -1,4 +1,5 @@
 using System.Linq.Expressions;
+using System.Runtime.CompilerServices;
 using Ejafi.Lookalike.AutoFill;
 
 namespace Ejafi.Lookalike;
@@ -18,21 +19,27 @@ public sealed class Fake<T>
     public Fake<T> With<TProp>(Expression<Func<T, TProp>> member, Func<Fake, TProp> generate)
     {
         ArgumentNullException.ThrowIfNull(generate);
-        return AddRule(member, (fake, _) => generate(fake));
+        return AddRule(member, (fake, _) => generate(fake), readsObject: false);
     }
 
-    /// <summary>Sets a member from a value that depends on members whose rules were added earlier.</summary>
+    /// <summary>Sets a member from a value that depends on other members, after every member whose rule doesn't read the object. Rules that read the object run in the order they were added, and replacing one keeps its place.</summary>
     public Fake<T> With<TProp>(Expression<Func<T, TProp>> member, Func<Fake, T, TProp> generate)
     {
         ArgumentNullException.ThrowIfNull(generate);
-        return AddRule(member, (fake, instance) => generate(fake, instance));
+        return AddRule(member, (fake, instance) => generate(fake, instance), readsObject: true);
     }
 
     /// <summary>Sets a member to the same value on every object.</summary>
+    [OverloadResolutionPriority(1)]
     public Fake<T> With<TProp>(Expression<Func<T, TProp>> member, TProp value)
     {
         object? boxed = value;
-        return AddRule(member, (_, _) => boxed);
+        return boxed switch
+        {
+            Func<Fake, TProp> generate => With(member, generate),
+            Func<Fake, T, TProp> generate => With(member, generate),
+            _ => AddRule(member, (_, _) => boxed, readsObject: false),
+        };
     }
 
     /// <summary>Sets every settable member of type <typeparamref name="TProp"/> that doesn't have its own rule.</summary>
@@ -87,6 +94,7 @@ public sealed class Fake<T>
     /// <summary>Builds an object with the seed, clock, and settings of the test's <paramref name="fake"/>.</summary>
     /// <exception cref="UnruledMembersException">The recipe is strict and a member it covers doesn't have a rule or a <see cref="Without{TProp}"/>.</exception>
     /// <exception cref="NoUsableConstructorException">The recipe doesn't have a factory and Lookalike can't construct the type.</exception>
+    /// <exception cref="LookalikeException">A constructor or setter rejected its value, or a member has a type that Lookalike can't fill.</exception>
     public T Make(Fake fake)
     {
         ArgumentNullException.ThrowIfNull(fake);
@@ -96,6 +104,11 @@ public sealed class Fake<T>
         try
         {
             return Build(fake, plan);
+        }
+        catch (LookalikeException exception)
+        {
+            exception.CompletePath(typeof(T));
+            throw;
         }
         finally
         {
@@ -159,14 +172,15 @@ public sealed class Fake<T>
         return copy;
     }
 
-    private Fake<T> AddRule<TProp>(Expression<Func<T, TProp>> member, Func<Fake, T, object?> generate)
+    private Fake<T> AddRule<TProp>(Expression<Func<T, TProp>> member, Func<Fake, T, object?> generate, bool readsObject)
     {
         ArgumentNullException.ThrowIfNull(member);
         var info = MemberAccessor.GetMember(member);
-        var rule = new Rule(info.Name, MemberAccessor.CreateSetter(typeof(T), info), generate);
+        var rule = new Rule(info.Name, MemberAccessor.CreateSetter(typeof(T), info), generate, readsObject);
         var copy = Copy();
-        var existing = Array.FindIndex(_rules, candidate => candidate.Name == info.Name);
-        copy._rules = existing < 0 ? [.. _rules, rule] : [.. _rules[..existing], rule, .. _rules[(existing + 1)..]];
+        copy._rules = Array.Exists(_rules, candidate => candidate.ReadsObject && candidate.Name == info.Name)
+            ? Array.ConvertAll(_rules, candidate => candidate.Name == info.Name ? rule : candidate)
+            : [.. _rules.Where(candidate => candidate.Name != info.Name), rule];
         copy._excluded = Array.FindAll(_excluded, name => name != info.Name);
         return copy;
     }
@@ -190,7 +204,7 @@ public sealed class Fake<T>
 
             if (member.Set is { } set && FindTypeRule(member) is { } typeRule)
             {
-                rules.Add(new Rule(member.Name, set, (fake, _) => typeRule.Generate(fake)));
+                rules.Add(new Rule(member.Name, set, (fake, _) => typeRule.Generate(fake), ReadsObject: false));
             }
             else if (!_isStrict && _factory is null && !filler.IsSetByConstructor(member))
             {
@@ -198,7 +212,8 @@ public sealed class Fake<T>
             }
         }
 
-        rules.AddRange(_rules);
+        rules.AddRange(_rules.Where(rule => !rule.ReadsObject));
+        rules.AddRange(_rules.Where(rule => rule.ReadsObject));
         return new RecipePlan([.. autoFilledMembers], [.. rules]);
     }
 
@@ -222,7 +237,7 @@ public sealed class Fake<T>
 
     private TypeRule? FindTypeRule(MemberFiller member) => Array.Find(_typeRules, rule => rule.Type == member.Type);
 
-    private sealed record Rule(string Name, Action<object, object?> Set, Func<Fake, T, object?> Generate)
+    private sealed record Rule(string Name, Action<object, object?> Set, Func<Fake, T, object?> Generate, bool ReadsObject)
     {
         public ulong NameHash { get; } = BitMixer.HashIgnoringCase(Name);
     }

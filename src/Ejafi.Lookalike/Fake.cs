@@ -33,7 +33,7 @@ public sealed class Fake
     /// <summary>The clock's current time in UTC, which <see cref="Date"/> and <see cref="Person"/> count ages and relative dates from.</summary>
     public DateTime UtcNow => _clock.GetUtcNow().UtcDateTime;
 
-    /// <summary>The zero-based position of the object that <see cref="Fake{T}"/> is making among the objects of its type that this generator has made, for sequential IDs.</summary>
+    /// <summary>The zero-based position of the object that <see cref="Fake{T}"/> is making among the objects of its type that this generator has made, for sequential IDs, not counting the nested objects it fills in on its own.</summary>
     public int Index { get; internal set; }
 
     /// <summary>Fills name and job title fields.</summary>
@@ -81,10 +81,22 @@ public sealed class Fake
 
     /// <summary>Builds an object whose constructor arguments, settable members, nested objects, and collections all hold values that suit each member's name.</summary>
     /// <exception cref="NoUsableConstructorException">The type is an interface or abstract class, or it doesn't have a public constructor that Lookalike can call.</exception>
-    public T Make<T>() =>
-        RootFiller<T>.Fill(this, FillSite.CreateRoot(Random.NextStreamSeed())) is T value
-            ? value
-            : throw new NoUsableConstructorException(typeof(T));
+    /// <exception cref="LookalikeException">A constructor or setter rejected its value, or a member has a type that Lookalike can't fill.</exception>
+    public T Make<T>()
+    {
+        TakeNextIndex(typeof(T));
+        try
+        {
+            return RootFiller<T>.Fill(this, FillSite.CreateRoot(Random.NextStreamSeed())) is T value
+                ? value
+                : throw new NoUsableConstructorException(typeof(T));
+        }
+        catch (LookalikeException exception)
+        {
+            exception.CompletePath(typeof(T));
+            throw;
+        }
+    }
 
     /// <summary>Builds <paramref name="count"/> objects the way <see cref="Make{T}()"/> builds one.</summary>
     public List<T> Make<T>(int count) => Batch.Make(count, Make<T>);

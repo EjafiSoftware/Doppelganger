@@ -6,9 +6,19 @@ namespace Ejafi.Lookalike.Generators;
 public readonly struct FinanceModule(Fake fake)
 {
     private const int RoutingDigits = 9;
+    private const int MaxFederalReserveDistrict = 12;
     private const int CvvDigits = 3;
     private const int MaxCardExpiryMonths = 60;
     private const string CardExpiryFormat = "MM/yy";
+
+    private static readonly IbanFormat[] _ibanFormats =
+    [
+        new("AT", "################"),
+        new("DE", "##################"),
+        new("GB", "????##############"),
+        new("IE", "????##############"),
+        new("NL", "????##########"),
+    ];
 
     private RandomSource Random => fake.Random;
 
@@ -21,11 +31,22 @@ public readonly struct FinanceModule(Fake fake)
     /// <summary>Supplies a bank account number made of random digits.</summary>
     public string AccountNumber(int length = 10) => Random.Digits(length);
 
-    /// <summary>Supplies a random 9-digit US bank routing number that passes the ABA checksum, which can belong to a real bank.</summary>
+    /// <summary>Supplies an IBAN such as "GB29NWBK60161331926819", in the format of Austria, Germany, Ireland, the Netherlands, or the United Kingdom, that passes the check-digit validation.</summary>
+    public string Iban()
+    {
+        var format = Random.Pick(_ibanFormats);
+        var account = Random.Pattern(format.AccountPattern);
+        return $"{format.CountryCode}{CheckDigits.Iban(format.CountryCode, account)}{account}";
+    }
+
+    /// <summary>Supplies a random 9-digit US bank routing number that starts with a Federal Reserve district from 01 to 12 and passes the ABA checksum, which can belong to a real bank.</summary>
     public string RoutingNumber()
     {
         Span<char> number = stackalloc char[RoutingDigits];
         Random.FillCharacters(number, RandomSource.DigitCharacters);
+        var district = Random.Int(1, MaxFederalReserveDistrict);
+        number[0] = (char)('0' + (district / 10));
+        number[1] = (char)('0' + (district % 10));
         number[^1] = CheckDigits.Aba(number[..^1]);
         return new string(number);
     }

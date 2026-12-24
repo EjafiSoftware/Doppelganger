@@ -1,5 +1,3 @@
-using System.Collections.Immutable;
-
 namespace Ejafi.Lookalike.Tests;
 
 public sealed class RecipeTests(ITestOutputHelper output)
@@ -69,6 +67,17 @@ public sealed class RecipeTests(ITestOutputHelper output)
     {
         var fake = CreateFake();
         _customerRecipe.Make(fake);
+
+        var next = _customerRecipe.Make(fake);
+
+        next.Id.Should().Be(2);
+    }
+
+    [Fact]
+    public void Make_ContinuesNumbering_WhenFakeMadeObjectWithoutRecipe()
+    {
+        var fake = CreateFake();
+        fake.Make<Customer>();
 
         var next = _customerRecipe.Make(fake);
 
@@ -148,13 +157,13 @@ public sealed class RecipeTests(ITestOutputHelper output)
     [Fact]
     public void WithType_SetsMember_WhenAutoFillCannotConstructType()
     {
-        var stop = _inputs.DrawText(TextLength);
+        var sponsor = NoPublicConstructor.Create(_inputs.DrawText(TextLength));
 
-        var itinerary = new Fake<Itinerary>()
-            .WithType<ImmutableList<string>>(_ => [stop])
+        var membership = new Fake<Membership>()
+            .WithType<NoPublicConstructor?>(_ => sponsor)
             .Make(CreateFake());
 
-        itinerary.Stops.Should().Equal(stop);
+        membership.Sponsor.Should().BeSameAs(sponsor);
     }
 
     [Fact]
@@ -298,6 +307,71 @@ public sealed class RecipeTests(ITestOutputHelper output)
         var customer = _customerRecipe.With(customer => customer.Id, id).Make(CreateFake());
 
         customer.Id.Should().Be(id);
+    }
+
+    [Fact]
+    public void With_ReadsLaterMember_WhenFixedValueIsReplaced()
+    {
+        var recipe = _customerRecipe
+            .With(customer => customer.LastName, _inputs.DrawText(TextLength))
+            .With(customer => customer.FirstName, _inputs.DrawText(TextLength));
+
+        var customer = recipe.With(customer => customer.LastName, (_, built) => built.FirstName).Make(CreateFake());
+
+        customer.LastName.Should().Be(customer.FirstName);
+    }
+
+    [Fact]
+    public void With_UpdatesDependentMember_WhenMemberItReadsIsSetLater()
+    {
+        var firstName = _inputs.DrawText(TextLength);
+        var recipe = _customerRecipe.With(customer => customer.LastName, (_, built) => built.FirstName);
+
+        var customer = recipe.With(customer => customer.FirstName, firstName).Make(CreateFake());
+
+        customer.LastName.Should().Be(firstName);
+    }
+
+    [Fact]
+    public void With_KeepsOrder_WhenDependentRuleIsReplacedByAnother()
+    {
+        var recipe = _customerRecipe
+            .With(customer => customer.LastName, (_, built) => built.FirstName)
+            .With(customer => customer.Email, (_, built) => built.LastName);
+
+        var customer = recipe.With(customer => customer.LastName, (_, built) => built.FirstName + built.Age).Make(CreateFake());
+
+        customer.Email.Should().Be(customer.LastName);
+    }
+
+    [Fact]
+    public void With_SetsNull_WhenValueIsNullLiteral()
+    {
+        var customer = _customerRecipe.With(customer => customer.Phone, null).Make(CreateFake());
+
+        customer.Phone.Should().BeNull();
+    }
+
+    [Fact]
+    public void With_CallsGenerator_WhenMemberIsObjectAndGeneratorIsVariable()
+    {
+        var payload = _inputs.DrawText(TextLength);
+        Func<Fake, string> generate = _ => payload;
+
+        var envelope = new Fake<Envelope>().With(envelope => envelope.Payload, generate).Make(CreateFake());
+
+        envelope.Payload.Should().Be(payload);
+    }
+
+    [Fact]
+    public void With_CallsGenerator_WhenMemberIsObjectAndGeneratorReadsObject()
+    {
+        var payload = _inputs.DrawText(TextLength);
+        Func<Fake, Envelope, string> generate = (_, _) => payload;
+
+        var envelope = new Fake<Envelope>().With(envelope => envelope.Payload, generate).Make(CreateFake());
+
+        envelope.Payload.Should().Be(payload);
     }
 
     [Fact]

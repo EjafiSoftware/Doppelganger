@@ -5,6 +5,7 @@ namespace Ejafi.Lookalike.AutoFill;
 internal sealed class ConstructorFiller
 {
     private readonly ConstructorInfo _constructor;
+    private readonly string[] _names;
     private readonly ulong[] _nameHashes;
     private readonly ValueFiller[] _fillArguments;
 
@@ -12,7 +13,8 @@ internal sealed class ConstructorFiller
     {
         var parameters = constructor.GetParameters();
         _constructor = constructor;
-        _nameHashes = Array.ConvertAll(parameters, parameter => BitMixer.HashIgnoringCase(parameter.Name ?? string.Empty));
+        _names = Array.ConvertAll(parameters, parameter => parameter.Name ?? string.Empty);
+        _nameHashes = Array.ConvertAll(_names, BitMixer.HashIgnoringCase);
         _fillArguments = Array.ConvertAll(
             parameters,
             parameter => ValueFillers.Create(parameter.ParameterType, parameter.Name ?? string.Empty));
@@ -20,6 +22,11 @@ internal sealed class ConstructorFiller
 
     public static ConstructorFiller? FindFor(Type type)
     {
+        if (type.IsAbstract)
+        {
+            throw new NoUsableConstructorException(type);
+        }
+
         if (type.GetConstructor(Type.EmptyTypes) is not null)
         {
             return null;
@@ -43,7 +50,15 @@ internal sealed class ConstructorFiller
         var arguments = new object?[_fillArguments.Length];
         for (var i = 0; i < arguments.Length; i++)
         {
-            arguments[i] = _fillArguments[i](fake, site.Descend(_nameHashes[i]));
+            try
+            {
+                arguments[i] = _fillArguments[i](fake, site.Descend(_nameHashes[i]));
+            }
+            catch (LookalikeException exception)
+            {
+                exception.AddOuterStep($".{_names[i]}");
+                throw;
+            }
         }
 
         return _constructor.Invoke(arguments);
