@@ -1,3 +1,4 @@
+using System.Diagnostics;
 using System.Globalization;
 
 namespace Ejafi.Lookalike.AutoFill;
@@ -84,10 +85,14 @@ internal static class NameAwareValues
 
     public static Func<Fake, object>? Find(Type type, string memberName)
     {
+        if (type.IsEnum)
+        {
+            return null;
+        }
+
         var name = new MemberName(memberName);
         return Type.GetTypeCode(type) switch
         {
-            _ when type.IsEnum => null,
             TypeCode.String => FindString(name),
             TypeCode.Boolean => fake => fake.Random.Bool(),
             TypeCode.Char => fake => fake.Random.Character(RandomSource.UppercaseLetterCharacters),
@@ -103,6 +108,14 @@ internal static class NameAwareValues
             TypeCode.Double => Map(FindDouble(name.Whole), value => value),
             TypeCode.Decimal => Map(FindDecimal(name.Whole), value => value),
             TypeCode.DateTime => Map(FindDateTime(name), value => value),
+            TypeCode.Object or TypeCode.DBNull or TypeCode.Empty => FindWithoutTypeCode(type, name),
+            _ => throw new UnreachableException(),
+        };
+    }
+
+    private static Func<Fake, object>? FindWithoutTypeCode(Type type, MemberName name) =>
+        type switch
+        {
             _ when type == typeof(DateTimeOffset) => Map(FindDateTime(name), value => new DateTimeOffset(value)),
             _ when type == typeof(DateOnly) => Map(FindDateTime(name), DateOnly.FromDateTime),
             _ when type == typeof(TimeOnly) => fake => fake.Date.TimeOfDay(),
@@ -112,7 +125,6 @@ internal static class NameAwareValues
             _ when type == typeof(byte[]) => fake => fake.Random.Bytes(fake.Random.Int(8, 32)),
             _ => null,
         };
-    }
 
     private static Func<Fake, object> Map<TSource, TResult>(Func<Fake, TSource> generate, Func<TSource, TResult> convert)
         where TResult : struct =>
