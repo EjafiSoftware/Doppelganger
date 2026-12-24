@@ -1,3 +1,5 @@
+using System.Collections.Immutable;
+
 namespace Ejafi.Lookalike.Tests;
 
 public sealed class FailureTests(ITestOutputHelper output)
@@ -70,6 +72,14 @@ public sealed class FailureTests(ITestOutputHelper output)
         var act = () => CreateFake().Make<Membership>();
 
         act.Should().Throw<NoUsableConstructorException>().Which.MemberPath.Should().Be("Membership.Sponsor");
+    }
+
+    [Fact]
+    public void Make_ThrowsNoUsableConstructor_WhenTypeIsImmutableDictionary()
+    {
+        var act = () => CreateFake().Make<ImmutableDictionary<string, int>>();
+
+        act.Should().Throw<NoUsableConstructorException>();
     }
 
     [Fact]

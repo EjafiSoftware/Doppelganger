@@ -88,7 +88,7 @@ internal abstract class CollectionFiller
             ?? throw new NoUsableConstructorException(fillerType);
 
     private static bool IsImmutable(Type type) =>
-        type is { Namespace: "System.Collections.Immutable", IsGenericType: true } &&
+        type is { Namespace: "System.Collections.Immutable", IsGenericType: true, GenericTypeArguments.Length: 1 } &&
         type.IsDefined(typeof(CollectionBuilderAttribute));
 
     private static Type FindConcreteType(Type type)
