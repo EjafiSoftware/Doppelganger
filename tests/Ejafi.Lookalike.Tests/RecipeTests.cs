@@ -76,6 +76,17 @@ public sealed class RecipeTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void Make_ContinuesNumbering_WhenFakeMadeObjectWithoutRecipe()
+    {
+        var fake = CreateFake();
+        fake.Make<Customer>();
+
+        var next = _customerRecipe.Make(fake);
+
+        next.Id.Should().Be(2);
+    }
+
+    [Fact]
     public void Make_KeepsOuterNumbering_WhenEarlierRuleMakesNestedObjects()
     {
         var orders = new Fake<Order>();
