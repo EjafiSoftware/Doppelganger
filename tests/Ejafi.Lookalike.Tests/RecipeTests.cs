@@ -345,6 +345,36 @@ public sealed class RecipeTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void With_SetsNull_WhenValueIsNullLiteral()
+    {
+        var customer = _customerRecipe.With(customer => customer.Phone, null).Make(CreateFake());
+
+        customer.Phone.Should().BeNull();
+    }
+
+    [Fact]
+    public void With_CallsGenerator_WhenMemberIsObjectAndGeneratorIsVariable()
+    {
+        var payload = _inputs.DrawText(TextLength);
+        Func<Fake, string> generate = _ => payload;
+
+        var envelope = new Fake<Envelope>().With(envelope => envelope.Payload, generate).Make(CreateFake());
+
+        envelope.Payload.Should().Be(payload);
+    }
+
+    [Fact]
+    public void With_CallsGenerator_WhenMemberIsObjectAndGeneratorReadsObject()
+    {
+        var payload = _inputs.DrawText(TextLength);
+        Func<Fake, Envelope, string> generate = (_, _) => payload;
+
+        var envelope = new Fake<Envelope>().With(envelope => envelope.Payload, generate).Make(CreateFake());
+
+        envelope.Payload.Should().Be(payload);
+    }
+
+    [Fact]
     public void With_SetsMember_WhenSetterIsPrivate()
     {
         var userName = _inputs.DrawText(TextLength);

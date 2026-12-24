@@ -1,4 +1,5 @@
 using System.Linq.Expressions;
+using System.Runtime.CompilerServices;
 using Ejafi.Lookalike.AutoFill;
 
 namespace Ejafi.Lookalike;
@@ -29,10 +30,16 @@ public sealed class Fake<T>
     }
 
     /// <summary>Sets a member to the same value on every object.</summary>
+    [OverloadResolutionPriority(1)]
     public Fake<T> With<TProp>(Expression<Func<T, TProp>> member, TProp value)
     {
         object? boxed = value;
-        return AddRule(member, (_, _) => boxed, readsObject: false);
+        return boxed switch
+        {
+            Func<Fake, TProp> generate => With(member, generate),
+            Func<Fake, T, TProp> generate => With(member, generate),
+            _ => AddRule(member, (_, _) => boxed, readsObject: false),
+        };
     }
 
     /// <summary>Sets every settable member of type <typeparamref name="TProp"/> that doesn't have its own rule.</summary>
