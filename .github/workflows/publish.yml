@@ -27,7 +27,7 @@ jobs:
         run: dotnet pack src/Ejafi.Lookalike --output artifacts -p:Version="${GITHUB_REF_NAME#v}"
       - name: Get a short-lived NuGet API key
         id: login
-        uses: NuGet/login@v1.2.0
+        uses: NuGet/login@8d196754b4036150537f80ac539e15c2f1028841
         with:
           user: ${{ secrets.NUGET_USER }}
       - name: Push the package
