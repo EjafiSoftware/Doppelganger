@@ -1,0 +1,15 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <RootNamespace>Ejafi.Lookalike</RootNamespace>
+    <PackageId>Ejafi.Lookalike</PackageId>
+    <Version>0.1.0</Version>
+    <Description>Builds fake objects for .NET tests, with values that suit each member's name and repeat for the same seed.</Description>
+    <PackageTags>testing;fake-data;test-data;unit-testing;seeded</PackageTags>
+    <PackageReadmeFile>README.md</PackageReadmeFile>
+    <PackageLicenseExpression>MIT</PackageLicenseExpression>
+    <GenerateDocumentationFile>true</GenerateDocumentationFile>
+  </PropertyGroup>
+  <ItemGroup>
+    <None Include="../../README.md" Pack="true" PackagePath="/" />
+  </ItemGroup>
+</Project>

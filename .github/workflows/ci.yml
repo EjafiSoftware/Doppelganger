@@ -31,7 +31,7 @@ jobs:
       - uses: actions/setup-dotnet@v6.1.0
         with:
           dotnet-version: 10.0.x
-      - run: dotnet run -c Release --project benchmarks/Doppelganger.Benchmarks -- --filter '*' --job short
+      - run: dotnet run -c Release --project benchmarks/Ejafi.Lookalike.Benchmarks -- --filter '*' --job short
       - name: Publish results to the run summary
         if: always()
         run: cat BenchmarkDotNet.Artifacts/results/*-report-github.md >> "$GITHUB_STEP_SUMMARY"
