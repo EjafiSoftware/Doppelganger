@@ -65,7 +65,7 @@ public sealed class Doppel
 
     internal StringBuilder TextBuffer => field ??= new StringBuilder();
 
-    /// <summary>Limits how many levels of nested objects <see cref="Make{T}()"/> fills before it leaves them null, 3 by default.</summary>
+    /// <summary>Limits how many levels of nested objects <see cref="Make{T}()"/> fills before it leaves members as the constructor set them, 3 by default.</summary>
     public int MaxDepth
     {
         get;

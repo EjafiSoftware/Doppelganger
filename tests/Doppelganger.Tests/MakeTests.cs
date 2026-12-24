@@ -110,6 +110,25 @@ public sealed class MakeTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void Make_FillsOwnTypeParameter_WhenRecordRefersToItself()
+    {
+        var category = CreateDoppel().Make<Category>();
+
+        category.Parent.Should().NotBeNull();
+    }
+
+    [Fact]
+    public void Make_LeavesOwnTypeParameterNull_WhenNestingExceedsMaxDepth()
+    {
+        var doppel = CreateDoppel();
+        doppel.MaxDepth = 1;
+
+        var category = doppel.Make<Category>();
+
+        (category.Parent?.Parent).Should().BeNull();
+    }
+
+    [Fact]
     public void Make_KeepsConstructorValue_WhenConstructorSetsMember()
     {
         var coupon = CreateDoppel().Make<Coupon>();
@@ -126,6 +145,28 @@ public sealed class MakeTests(ITestOutputHelper output)
         var node = doppel.Make<TreeNode>();
 
         (node.Parent?.Parent?.Parent).Should().BeNull();
+    }
+
+    [Fact]
+    public void Make_KeepsInitializedCollection_WhenNestingExceedsMaxDepth()
+    {
+        var doppel = CreateDoppel();
+        doppel.MaxDepth = 0;
+
+        var shipment = doppel.Make<Shipment>();
+
+        shipment.Tags.Should().NotBeNull().And.BeEmpty();
+    }
+
+    [Fact]
+    public void Make_LeavesArrayEmpty_WhenItemsExceedMaxDepth()
+    {
+        var doppel = CreateDoppel();
+        doppel.MaxDepth = 1;
+
+        var shipment = doppel.Make<Shipment>();
+
+        shipment.Orders.Should().BeEmpty();
     }
 
     [Fact]
@@ -246,6 +287,22 @@ public sealed class MakeTests(ITestOutputHelper output)
         var point = CreateDoppel().Make<Point>();
 
         point.Should().NotBe(default(Point));
+    }
+
+    [Fact]
+    public void Make_FillsConstructorParameters_WhenStructIsImmutable()
+    {
+        var money = CreateDoppel().Make<Money>();
+
+        money.Amount.Should().BeInRange(1, 1000);
+    }
+
+    [Fact]
+    public void Make_LeavesStructDefault_WhenConstructorParameterHasNoMember()
+    {
+        var tokens = CreateDoppel().Make<CancellationToken>(20);
+
+        tokens.Should().AllBeEquivalentTo(CancellationToken.None);
     }
 
     [Fact]

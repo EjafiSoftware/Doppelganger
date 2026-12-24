@@ -29,8 +29,7 @@ internal static class ValueFillers
         }
 
         var fill = CreateNestedFiller(target, name);
-        var valueBeyondMaxDepth = target.IsValueType ? Activator.CreateInstance(target) : null;
-        return (doppel, site) => site.Depth > doppel.MaxDepth ? valueBeyondMaxDepth : fill(doppel, site);
+        return (doppel, site) => site.Depth > doppel.MaxDepth ? null : fill(doppel, site);
     }
 
     private static ValueFiller DrawFromOwnStream(Func<Doppel, object> generate) => (doppel, site) =>
