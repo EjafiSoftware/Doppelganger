@@ -45,7 +45,8 @@ public readonly struct FinanceModule(Fake fake)
     {
         Span<char> number = stackalloc char[RoutingDigits];
         Random.FillCharacters(number, RandomSource.DigitCharacters);
-        Random.Int(1, MaxFederalReserveDistrict).TryFormat(number, out _, FederalReserveDistrictFormat, CultureInfo.InvariantCulture);
+        var district = Random.Int(1, MaxFederalReserveDistrict);
+        district.TryFormat(number, out _, FederalReserveDistrictFormat, CultureInfo.InvariantCulture);
         number[^1] = CheckDigits.Aba(number[..^1]);
         return new string(number);
     }
