@@ -39,5 +39,12 @@ internal class ItemFiller<TItem>(Type collectionType, string name) : CollectionF
         }
     }
 
+    protected List<TItem> MakeItems(Fake fake, FillSite site)
+    {
+        var items = new List<TItem>();
+        FillExisting(items, fake, site);
+        return items;
+    }
+
     protected virtual bool CanAdd(ICollection<TItem> items, TItem item) => true;
 }

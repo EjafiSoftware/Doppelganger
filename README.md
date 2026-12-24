@@ -88,7 +88,7 @@ E-mail addresses use `example.com`, `example.net`, and `example.org`, which RFC 
 
 Card numbers come from the [test cards that Stripe publishes](https://docs.stripe.com/testing), so they never match a real card. There are only nine, so set your own values when a test needs a different card number for each object.
 
-Card, routing, and EAN-13 numbers pass their checksums, so they get past validation. `FinanceModule.IsLuhnValid`, `FinanceModule.IsRoutingNumberValid`, and `CommerceModule.IsEan13Valid` check a value your code produced. Routing numbers, account numbers, and IP addresses are random, so they can match real ones.
+Card, routing, IBAN, and EAN-13 numbers pass their checksums, so they get past validation. `FinanceModule.IsLuhnValid`, `FinanceModule.IsRoutingNumberValid`, and `CommerceModule.IsEan13Valid` check a value your code produced. Routing numbers, IBANs, account numbers, and IP addresses are random, so they can match real ones.
 
 ## Working on Lookalike
 

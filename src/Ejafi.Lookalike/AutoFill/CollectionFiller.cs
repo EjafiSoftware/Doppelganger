@@ -1,4 +1,6 @@
+using System.Collections.Concurrent;
 using System.Reflection;
+using System.Runtime.CompilerServices;
 
 namespace Ejafi.Lookalike.AutoFill;
 
@@ -10,6 +12,9 @@ internal abstract class CollectionFiller
     private static readonly Type[] _setInterfaces = [typeof(ISet<>), typeof(IReadOnlySet<>)];
 
     private static readonly Type[] _dictionaryInterfaces = [typeof(IDictionary<,>), typeof(IReadOnlyDictionary<,>)];
+
+    private static readonly Type[] _sequenceTypes =
+        [typeof(Queue<>), typeof(Stack<>), typeof(ConcurrentQueue<>), typeof(ConcurrentStack<>), typeof(ConcurrentBag<>)];
 
     protected CollectionFiller(Type collectionType)
     {
@@ -25,6 +30,16 @@ internal abstract class CollectionFiller
             return type.GetElementType() is { } elementType
                 ? Create(typeof(ArrayFiller<>).MakeGenericType(elementType), type, name)
                 : null;
+        }
+
+        if (type.IsGenericType && _sequenceTypes.Contains(type.GetGenericTypeDefinition()))
+        {
+            return Create(typeof(SequenceFiller<>).MakeGenericType(type.GetGenericArguments()), type, name);
+        }
+
+        if (IsImmutable(type))
+        {
+            return Create(typeof(ImmutableFiller<,>).MakeGenericType(type.GetGenericArguments()[0], type), type, name);
         }
 
         var concreteType = FindConcreteType(type);
@@ -71,6 +86,10 @@ internal abstract class CollectionFiller
     private static CollectionFiller Create(Type fillerType, Type collectionType, string name) =>
         Activator.CreateInstance(fillerType, collectionType, name) as CollectionFiller
             ?? throw new NoUsableConstructorException(fillerType);
+
+    private static bool IsImmutable(Type type) =>
+        type is { Namespace: "System.Collections.Immutable", IsGenericType: true } &&
+        type.IsDefined(typeof(CollectionBuilderAttribute));
 
     private static Type FindConcreteType(Type type)
     {

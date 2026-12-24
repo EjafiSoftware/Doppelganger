@@ -49,6 +49,14 @@ public sealed class MakeTests(ITestOutputHelper output)
     }
 
     [Fact]
+    public void Make_GivesValidIban_WhenMemberIsNamedIban()
+    {
+        var payee = CreateFake().Make<Payee>();
+
+        IbanChecksum.ComputeRemainder(payee.Iban).Should().Be(1);
+    }
+
+    [Fact]
     public void Make_FillsNestedObjects_ByDefault()
     {
         var customer = CreateFake().Make<Customer>();
@@ -240,6 +248,28 @@ public sealed class MakeTests(ITestOutputHelper output)
         var dictionary = fake.Make<IReadOnlyDictionary<Guid, string>>();
 
         dictionary.Should().HaveCount(5);
+    }
+
+    [Fact]
+    public void Make_FillsMember_WhenTypeIsImmutableArray()
+    {
+        var fake = CreateFake();
+        fake.CollectionSize = new(5);
+
+        var playlist = fake.Make<Playlist>();
+
+        playlist.Songs.ToArray().Should().HaveCount(5);
+    }
+
+    [Fact]
+    public void Make_FillsMember_WhenTypeIsQueue()
+    {
+        var fake = CreateFake();
+        fake.CollectionSize = new(5);
+
+        var playlist = fake.Make<Playlist>();
+
+        playlist.Upcoming.Should().HaveCount(5);
     }
 
     [Fact]

@@ -1,5 +1,3 @@
-using System.Collections.Immutable;
-
 namespace Ejafi.Lookalike.Tests;
 
 public sealed class RecipeTests(ITestOutputHelper output)
@@ -159,13 +157,13 @@ public sealed class RecipeTests(ITestOutputHelper output)
     [Fact]
     public void WithType_SetsMember_WhenAutoFillCannotConstructType()
     {
-        var stop = _inputs.DrawText(TextLength);
+        var sponsor = NoPublicConstructor.Create(_inputs.DrawText(TextLength));
 
-        var itinerary = new Fake<Itinerary>()
-            .WithType<ImmutableList<string>>(_ => [stop])
+        var membership = new Fake<Membership>()
+            .WithType<NoPublicConstructor?>(_ => sponsor)
             .Make(CreateFake());
 
-        itinerary.Stops.Should().Equal(stop);
+        membership.Sponsor.Should().BeSameAs(sponsor);
     }
 
     [Fact]
