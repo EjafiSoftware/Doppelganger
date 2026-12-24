@@ -1,0 +1,22 @@
+<Project Sdk="Microsoft.NET.Sdk">
+  <PropertyGroup>
+    <OutputType>Exe</OutputType>
+    <IsPackable>false</IsPackable>
+  </PropertyGroup>
+  <ItemGroup>
+    <PackageReference Include="BenchmarkDotNet" />
+    <PackageReference Include="Microsoft.Extensions.TimeProvider.Testing" />
+  </ItemGroup>
+  <ItemGroup>
+    <ProjectReference Include="../../src/Ejafi.Lookalike/Ejafi.Lookalike.csproj" />
+  </ItemGroup>
+  <ItemGroup>
+    <Compile Include="../../tests/Ejafi.Lookalike.Tests/Address.cs" Link="SharedWithTests/Address.cs" />
+    <Compile Include="../../tests/Ejafi.Lookalike.Tests/Customer.cs" Link="SharedWithTests/Customer.cs" />
+    <Compile Include="../../tests/Ejafi.Lookalike.Tests/Order.cs" Link="SharedWithTests/Order.cs" />
+    <Compile Include="../../tests/Ejafi.Lookalike.Tests/Product.cs" Link="SharedWithTests/Product.cs" />
+    <Compile Include="../../tests/Ejafi.Lookalike.Tests/Reference.cs" Link="SharedWithTests/Reference.cs" />
+    <Compile Include="../../tests/Ejafi.Lookalike.Tests/Status.cs" Link="SharedWithTests/Status.cs" />
+    <Using Include="Ejafi.Lookalike.Tests" />
+  </ItemGroup>
+</Project>

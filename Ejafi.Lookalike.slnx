@@ -1,0 +1,17 @@
+<Solution>
+  <Folder Name="/Solution Items/">
+    <File Path="Directory.Build.props" />
+    <File Path="Directory.Packages.props" />
+    <File Path="global.json" />
+  </Folder>
+  <Folder Name="/benchmarks/">
+    <Project Path="benchmarks/Ejafi.Lookalike.Benchmarks/Ejafi.Lookalike.Benchmarks.csproj" />
+  </Folder>
+  <Folder Name="/src/">
+    <Project Path="src/Ejafi.Lookalike/Ejafi.Lookalike.csproj" />
+  </Folder>
+  <Folder Name="/tests/">
+    <Project Path="tests/Ejafi.Lookalike.TestSupport/Ejafi.Lookalike.TestSupport.csproj" />
+    <Project Path="tests/Ejafi.Lookalike.Tests/Ejafi.Lookalike.Tests.csproj" />
+  </Folder>
+</Solution>

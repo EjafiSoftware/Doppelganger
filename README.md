@@ -1,44 +1,44 @@
-# Doppelgänger
+# Lookalike
 
-Doppelgänger fills .NET test objects with realistic values. It reads member names, so `Email` gets an e-mail address, `BillingPhone` gets a phone number, and `DateOfBirth` gets an adult's birthday, without any setup.
+Lookalike fills .NET test objects with realistic values. It reads member names, so `Email` gets an e-mail address, `BillingPhone` gets a phone number, and `DateOfBirth` gets an adult's birthday, without any setup.
 
 ```sh
-dotnet add package Doppelganger
+dotnet add package Ejafi.Lookalike
 ```
 
 ```csharp
 var clock = new FakeTimeProvider(new DateTimeOffset(2025, 6, 15, 0, 0, 0, TimeSpan.Zero));
-var doppel = new Doppel(clock, seed: 42);
-var customer = doppel.Make<Customer>();
-var orders = doppel.Make<Order>(10);
+var generator = new Generator(clock, seed: 42);
+var customer = generator.Make<Customer>();
+var orders = generator.Make<Order>(10);
 ```
 
 `Make<T>()` handles classes, records, and structs, including positional records, `init` properties, nested objects, and collections. It throws `NoUsableConstructorException` for an interface, an abstract class, or a type without a public constructor.
 
-Each test creates its own `Doppel`. `FakeTimeProvider` comes from the `Microsoft.Extensions.TimeProvider.Testing` package, and passing the clock your code under test reads keeps generated dates and the code's idea of now in step, including after `clock.Advance`.
+Each test creates its own `Generator`. `FakeTimeProvider` comes from the `Microsoft.Extensions.TimeProvider.Testing` package, and passing the clock your code under test reads keeps generated dates and the code's idea of now in step, including after `clock.Advance`.
 
 ## Setting the values a test checks
 
 ```csharp
-static readonly Doppel<Customer> Customers = new Doppel<Customer>()
-    .With(c => c.Id, d => d.Index + 1)
-    .With(c => c.Email, (d, c) => d.Internet.Email(c.FirstName, c.LastName))
+static readonly Recipe<Customer> Customers = new Recipe<Customer>()
+    .With(c => c.Id, g => g.Index + 1)
+    .With(c => c.Email, (g, c) => g.Internet.Email(c.FirstName, c.LastName))
     .Without(c => c.Phone);
 
-var customers = Customers.Make(doppel, 25);
-var closed = Customers.With(c => c.Status, Status.Closed).Make(doppel);
+var customers = Customers.Make(generator, 25);
+var closed = Customers.With(c => c.Status, Status.Closed).Make(generator);
 ```
 
-A recipe still fills every member that doesn't have a rule, so you only write rules for the members your assertions read. The exception is a recipe with a `CreateWith` factory, which keeps the factory's values for those members. Every `With`, `WithType`, `Without`, `CreateWith`, `Strict`, and `Then` returns a new recipe, so a recipe can live in a static field and one test's extra rule doesn't reach another test. The seed, clock, and settings such as `CollectionSize` and `MaxDepth` come from the `Doppel` you pass to `Make`. `d.Index` is the object's zero-based position among the objects of its type that this `Doppel` has made, which works for sequential IDs.
+A recipe still fills every member that doesn't have a rule, so you only write rules for the members your assertions read. The exception is a recipe with a `CreateWith` factory, which keeps the factory's values for those members. Every `With`, `WithType`, `Without`, `CreateWith`, `Strict`, and `Then` returns a new recipe, so a recipe can live in a static field and one test's extra rule doesn't reach another test. The seed, clock, and settings such as `CollectionSize` and `MaxDepth` come from the `Generator` you pass to `Make`. `g.Index` is the object's zero-based position among the objects of its type that this `Generator` has made, which works for sequential IDs.
 
 Pass another recipe's `Make` to build a nested object, and call it with a count to build a collection.
 
 ```csharp
-var doppel = new Doppel(clock) { CollectionSize = new(5) };
+var generator = new Generator(clock) { CollectionSize = new(5) };
 var customer = Customers
     .With(c => c.HomeAddress, Addresses.Make)
-    .With(c => c.Orders, d => Orders.Make(d, 4))
-    .Make(doppel);
+    .With(c => c.Orders, g => Orders.Make(g, 4))
+    .Make(generator);
 ```
 
 `CollectionSize` applies to the collections that don't have a rule. `new(5)` puts exactly five items in each one, and `new(1, 10)` draws a size from that range.
@@ -47,21 +47,21 @@ Call `Strict()` when a property added later should fail the test instead of gett
 
 ## Coming from Bogus
 
-| Bogus | Doppelgänger |
+| Bogus | Lookalike |
 | --- | --- |
-| `new Faker<T>()` | `new Doppel<T>()` |
+| `new Faker<T>()` | `new Recipe<T>()` |
 | `RuleFor` | `With` |
 | `RuleForType` | `WithType` |
 | `Ignore` | `Without` |
 | `CustomInstantiator` | `CreateWith` |
 | `FinishWith` | `Then` |
 | `StrictMode(true)` | `Strict()` |
-| `Generate()`, `Generate(n)`, `GenerateLazy` | `Make(doppel)`, `Make(doppel, n)`, `Stream(doppel)` |
-| `UseSeed(n)` | `new Doppel(clock, n)` |
-| `f.Lorem` | `d.Text` |
-| `f.Random.Replace` | `d.Random.Pattern` |
+| `Generate()`, `Generate(n)`, `GenerateLazy` | `Make(generator)`, `Make(generator, n)`, `Stream(generator)` |
+| `UseSeed(n)` | `new Generator(clock, n)` |
+| `f.Lorem` | `g.Text` |
+| `f.Random.Replace` | `g.Random.Pattern` |
 
-A recipe without a `CreateWith` factory fills members that don't have a rule, where Bogus leaves them at their defaults. A recipe also doesn't change after it's built and doesn't hold a seed, so the `Doppel` you pass to `Make` decides the values.
+A recipe without a `CreateWith` factory fills members that don't have a rule, where Bogus leaves them at their defaults. A recipe also doesn't change after it's built and doesn't hold a seed, so the `Generator` you pass to `Make` decides the values.
 
 ## Snapshot tests
 
@@ -71,11 +71,11 @@ Relative dates such as `Past()` and `Birthday()` count from the clock's current 
 
 ## Replaying a failed run
 
-A `Doppel` created without a seed draws a new one, so the test covers more data over time. Write `Seed` to the test output, and when the test fails, pass that seed to the constructor to get the same data back.
+A `Generator` created without a seed draws a new one, so the test covers more data over time. Write `Seed` to the test output, and when the test fails, pass that seed to the constructor to get the same data back.
 
 ```csharp
-var doppel = new Doppel(clock);
-output.WriteLine($"seed: {doppel.Seed}");
+var generator = new Generator(clock);
+output.WriteLine($"seed: {generator.Seed}");
 ```
 
 ## Dates and databases
@@ -86,10 +86,10 @@ Generated dates are UTC and in whole seconds, so they still compare equal after 
 
 E-mail addresses use `example.com`, `example.net`, and `example.org`, which RFC 2606 reserves, so an integration test that sends mail can't reach a customer. Phone numbers use 555-0100 to 555-0199, the range reserved for fiction. Card, routing, and EAN-13 numbers pass their checksums, so they get past validation, and `FinanceModule.IsLuhnValid`, `FinanceModule.IsRoutingNumberValid`, and `CommerceModule.IsEan13Valid` check a value your code produced.
 
-## Working on Doppelgänger
+## Working on Lookalike
 
-`dotnet test` runs the suite. Each test writes its seed to the output as `DOPPELGANGER_SEED=<n>`, and setting that environment variable replays the run.
+`dotnet test` runs the suite. Each test writes its seed to the output as `LOOKALIKE_SEED=<n>`, and setting that environment variable replays the run.
 
-`dotnet run -c Release --project benchmarks/Doppelganger.Benchmarks -- --filter "*"` measures time and allocations. It exits with an error when a benchmark fails or allocates more than its `AllocationLimit`.
+`dotnet run -c Release --project benchmarks/Ejafi.Lookalike.Benchmarks -- --filter "*"` measures time and allocations. It exits with an error when a benchmark fails or allocates more than its `AllocationLimit`.
 
 CI runs the tests and benchmarks on every pull request, and both must pass before a merge to `main`. Timing doesn't fail the build, because shared runners are too noisy to compare.
