@@ -18,6 +18,8 @@ internal sealed class ImmutableFiller<TItem, TCollection>(Type collectionType, s
         var span = typeof(ReadOnlySpan<>).MakeGenericType(Type.MakeGenericMethodParameter(0));
         var method = builder.BuilderType.GetMethod(builder.MethodName, 1, [span])
             ?? throw new NoUsableConstructorException(typeof(TCollection));
-        return method.MakeGenericMethod(typeof(TItem)).CreateDelegate<Func<ReadOnlySpan<TItem>, TCollection>>();
+        return method
+            .MakeGenericMethod(typeof(TItem))
+            .CreateDelegate<Func<ReadOnlySpan<TItem>, TCollection>>();
     }
 }

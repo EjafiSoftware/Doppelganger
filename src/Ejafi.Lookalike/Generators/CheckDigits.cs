@@ -6,6 +6,11 @@ internal static class CheckDigits
 {
     private const int Modulus = 10;
     private const int IbanModulus = 97;
+    private const int IbanDigitShift = 10;
+    private const int IbanLetterShift = 100;
+    private const int IbanLetterOffset = 10;
+    private const string IbanPlaceholder = "00";
+    private const string IbanCheckDigitFormat = "00";
 
     private static ReadOnlySpan<byte> AbaWeights => [3, 7, 1];
 
@@ -54,17 +59,17 @@ internal static class CheckDigits
         return Complement(sum);
     }
 
-    public static string Iban(string countryCode, string account)
+    public static string ComputeIban(string countryCode, string account)
     {
         var remainder = 0;
-        foreach (var character in $"{account}{countryCode}00")
+        foreach (var character in $"{account}{countryCode}{IbanPlaceholder}")
         {
             remainder = char.IsAsciiDigit(character)
-                ? ((remainder * 10) + character - '0') % IbanModulus
-                : ((remainder * 100) + character - 'A' + 10) % IbanModulus;
+                ? ((remainder * IbanDigitShift) + character - '0') % IbanModulus
+                : ((remainder * IbanLetterShift) + character - 'A' + IbanLetterOffset) % IbanModulus;
         }
 
-        return (IbanModulus + 1 - remainder).ToString("00", CultureInfo.InvariantCulture);
+        return (IbanModulus + 1 - remainder).ToString(IbanCheckDigitFormat, CultureInfo.InvariantCulture);
     }
 
     public static bool IsDigits(ReadOnlySpan<char> value) => !value.ContainsAnyExceptInRange('0', '9');

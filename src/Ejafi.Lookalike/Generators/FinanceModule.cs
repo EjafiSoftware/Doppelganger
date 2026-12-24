@@ -7,6 +7,7 @@ public readonly struct FinanceModule(Fake fake)
 {
     private const int RoutingDigits = 9;
     private const int MaxFederalReserveDistrict = 12;
+    private const string FederalReserveDistrictFormat = "00";
     private const int CvvDigits = 3;
     private const int MaxCardExpiryMonths = 60;
     private const string CardExpiryFormat = "MM/yy";
@@ -36,7 +37,7 @@ public readonly struct FinanceModule(Fake fake)
     {
         var format = Random.Pick(_ibanFormats);
         var account = Random.Pattern(format.AccountPattern);
-        return $"{format.CountryCode}{CheckDigits.Iban(format.CountryCode, account)}{account}";
+        return $"{format.CountryCode}{CheckDigits.ComputeIban(format.CountryCode, account)}{account}";
     }
 
     /// <summary>Supplies a random 9-digit US bank routing number that starts with a Federal Reserve district from 01 to 12 and passes the ABA checksum, which can belong to a real bank.</summary>
@@ -45,8 +46,7 @@ public readonly struct FinanceModule(Fake fake)
         Span<char> number = stackalloc char[RoutingDigits];
         Random.FillCharacters(number, RandomSource.DigitCharacters);
         var district = Random.Int(1, MaxFederalReserveDistrict);
-        number[0] = (char)('0' + (district / 10));
-        number[1] = (char)('0' + (district % 10));
+        district.TryFormat(number, out _, FederalReserveDistrictFormat, CultureInfo.InvariantCulture);
         number[^1] = CheckDigits.Aba(number[..^1]);
         return new string(number);
     }

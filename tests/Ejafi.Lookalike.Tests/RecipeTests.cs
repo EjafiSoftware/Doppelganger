@@ -253,7 +253,9 @@ public sealed class RecipeTests(ITestOutputHelper output)
     [Fact]
     public void Make_ThrowsListingGetOnlyMembers_WhenStrictAndConstructorSetsThem()
     {
-        var recipe = new Fake<Badge>().Strict().With(badge => badge.Code, _inputs.DrawText(TextLength));
+        var recipe = new Fake<Badge>()
+            .Strict()
+            .With(badge => badge.Code, _inputs.DrawText(TextLength));
 
         var act = () => recipe.Make(CreateFake());
 
@@ -316,7 +318,9 @@ public sealed class RecipeTests(ITestOutputHelper output)
             .With(customer => customer.LastName, _inputs.DrawText(TextLength))
             .With(customer => customer.FirstName, _inputs.DrawText(TextLength));
 
-        var customer = recipe.With(customer => customer.LastName, (_, built) => built.FirstName).Make(CreateFake());
+        var customer = recipe
+            .With(customer => customer.LastName, (_, built) => built.FirstName)
+            .Make(CreateFake());
 
         customer.LastName.Should().Be(customer.FirstName);
     }
@@ -327,7 +331,9 @@ public sealed class RecipeTests(ITestOutputHelper output)
         var firstName = _inputs.DrawText(TextLength);
         var recipe = _customerRecipe.With(customer => customer.LastName, (_, built) => built.FirstName);
 
-        var customer = recipe.With(customer => customer.FirstName, firstName).Make(CreateFake());
+        var customer = recipe
+            .With(customer => customer.FirstName, firstName)
+            .Make(CreateFake());
 
         customer.LastName.Should().Be(firstName);
     }
@@ -339,7 +345,9 @@ public sealed class RecipeTests(ITestOutputHelper output)
             .With(customer => customer.LastName, (_, built) => built.FirstName)
             .With(customer => customer.Email, (_, built) => built.LastName);
 
-        var customer = recipe.With(customer => customer.LastName, (_, built) => built.FirstName + built.Age).Make(CreateFake());
+        var customer = recipe
+            .With(customer => customer.LastName, (_, built) => built.FirstName + built.Age)
+            .Make(CreateFake());
 
         customer.Email.Should().Be(customer.LastName);
     }
@@ -347,7 +355,9 @@ public sealed class RecipeTests(ITestOutputHelper output)
     [Fact]
     public void With_SetsNull_WhenValueIsNullLiteral()
     {
-        var customer = _customerRecipe.With(customer => customer.Phone, null).Make(CreateFake());
+        var customer = _customerRecipe
+            .With(customer => customer.Phone, null)
+            .Make(CreateFake());
 
         customer.Phone.Should().BeNull();
     }
@@ -358,7 +368,9 @@ public sealed class RecipeTests(ITestOutputHelper output)
         var payload = _inputs.DrawText(TextLength);
         Func<Fake, string> generate = _ => payload;
 
-        var envelope = new Fake<Envelope>().With(envelope => envelope.Payload, generate).Make(CreateFake());
+        var envelope = new Fake<Envelope>()
+            .With(envelope => envelope.Payload, generate)
+            .Make(CreateFake());
 
         envelope.Payload.Should().Be(payload);
     }
@@ -369,7 +381,9 @@ public sealed class RecipeTests(ITestOutputHelper output)
         var payload = _inputs.DrawText(TextLength);
         Func<Fake, Envelope, string> generate = (_, _) => payload;
 
-        var envelope = new Fake<Envelope>().With(envelope => envelope.Payload, generate).Make(CreateFake());
+        var envelope = new Fake<Envelope>()
+            .With(envelope => envelope.Payload, generate)
+            .Make(CreateFake());
 
         envelope.Payload.Should().Be(payload);
     }

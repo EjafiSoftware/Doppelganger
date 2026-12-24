@@ -96,7 +96,7 @@ public sealed class FailureTests(ITestOutputHelper output)
         var nested = () => CreateFake().Make<Membership>();
         nested.Should().Throw<NoUsableConstructorException>();
 
-        var act = () => new Fake<NoPublicConstructor>().Make(CreateFake());
+        var act = () => CreateFake().Make<NoPublicConstructor>();
 
         act.Should().Throw<NoUsableConstructorException>().Which.MemberPath.Should().BeNull();
     }

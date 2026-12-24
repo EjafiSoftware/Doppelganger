@@ -51,7 +51,7 @@ internal static class MemberAccessor
             }
             catch (TargetInvocationException exception)
             {
-                throw CreateAccessorFailure("setter", member, exception);
+                throw LookalikeException.CreateForSetter(member, exception);
             }
         };
     }
@@ -64,15 +64,8 @@ internal static class MemberAccessor
         }
         catch (TargetInvocationException exception)
         {
-            throw CreateAccessorFailure("getter", property, exception);
+            throw LookalikeException.CreateForGetter(property, exception);
         }
-    }
-
-    private static LookalikeException CreateAccessorFailure(string accessor, MemberInfo member, TargetInvocationException exception)
-    {
-        var cause = exception.InnerException ?? exception;
-        return new LookalikeException(
-            $"The {accessor} of {member.DeclaringType?.Name}.{member.Name} threw {cause.GetType().Name}: {cause.Message}", cause);
     }
 
     private static object? NarrowNumber(object? value, Type storedType) =>
