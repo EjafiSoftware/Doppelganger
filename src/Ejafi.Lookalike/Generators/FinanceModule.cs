@@ -2,11 +2,9 @@ using System.Globalization;
 
 namespace Ejafi.Lookalike.Generators;
 
-/// <summary>Fills payment and banking fields with numbers that pass validation but match no real account.</summary>
+/// <summary>Fills payment and banking fields in test data.</summary>
 public readonly struct FinanceModule(Fake fake)
 {
-    private const char VisaPrefix = '4';
-    private const int CardDigits = 16;
     private const int RoutingDigits = 9;
     private const int CvvDigits = 3;
     private const int MaxCardExpiryMonths = 60;
@@ -23,7 +21,7 @@ public readonly struct FinanceModule(Fake fake)
     /// <summary>Supplies a bank account number made of random digits.</summary>
     public string AccountNumber(int length = 10) => Random.Digits(length);
 
-    /// <summary>Supplies a 9-digit US bank routing number that passes the ABA checksum.</summary>
+    /// <summary>Supplies a random 9-digit US bank routing number that passes the ABA checksum, which can belong to a real bank.</summary>
     public string RoutingNumber()
     {
         Span<char> number = stackalloc char[RoutingDigits];
@@ -32,15 +30,8 @@ public readonly struct FinanceModule(Fake fake)
         return new string(number);
     }
 
-    /// <summary>Supplies a 16-digit Visa-range card number that passes the Luhn check.</summary>
-    public string CreditCardNumber()
-    {
-        Span<char> number = stackalloc char[CardDigits];
-        Random.FillCharacters(number, RandomSource.DigitCharacters);
-        number[0] = VisaPrefix;
-        number[^1] = CheckDigits.Luhn(number[..^1]);
-        return new string(number);
-    }
+    /// <summary>Supplies one of nine 16-digit Visa, Mastercard, and Discover numbers that Stripe publishes for testing, so it passes the Luhn check but repeats often.</summary>
+    public string CreditCardNumber() => Random.Pick(EnglishWords.TestCardNumbers);
 
     /// <summary>Supplies a 3-digit card security code.</summary>
     public string Cvv() => Random.Digits(CvvDigits);

@@ -84,7 +84,11 @@ Generated dates are UTC and in whole seconds, so they still compare equal after 
 
 ## Data that can't reach a real person
 
-E-mail addresses use `example.com`, `example.net`, and `example.org`, which RFC 2606 reserves, so an integration test that sends mail can't reach a customer. Phone numbers use 555-0100 to 555-0199, the range reserved for fiction. Card, routing, and EAN-13 numbers pass their checksums, so they get past validation, and `FinanceModule.IsLuhnValid`, `FinanceModule.IsRoutingNumberValid`, and `CommerceModule.IsEan13Valid` check a value your code produced.
+E-mail addresses use `example.com`, `example.net`, and `example.org`, which RFC 2606 reserves, so an integration test that sends mail can't reach a customer. URLs and domain names use subdomains of the same three, such as `https://www.copperleaf.example.com`, so a request can't reach a real site. Phone numbers use 555-0100 to 555-0199, the range reserved for fiction.
+
+Card numbers come from the [test cards that Stripe publishes](https://docs.stripe.com/testing), so they never match a real card. There are only nine, so set your own values when a test needs a different card number for each object.
+
+Card, routing, and EAN-13 numbers pass their checksums, so they get past validation. `FinanceModule.IsLuhnValid`, `FinanceModule.IsRoutingNumberValid`, and `CommerceModule.IsEan13Valid` check a value your code produced. Routing numbers, account numbers, and IP addresses are random, so they can match real ones.
 
 ## Working on Lookalike
 
